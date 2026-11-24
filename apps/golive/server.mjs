@@ -1,7 +1,7 @@
 // golive — compartilhamento de tela por sala, sem login.
 // Mídia vai P2P via WebRTC; este servidor só serve a página e faz a sinalização
 // (SSE para receber, POST para enviar). Estado só em memória.
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
@@ -14,6 +14,8 @@ const PEER_RE = /^[a-zA-Z0-9]{8,40}$/
 // TURN (coturn com --use-auth-secret): credencial = HMAC-SHA1(TURN_SECRET, "<expira>:golive").
 const TURN_SECRET = process.env.TURN_SECRET
 const TURN_HOST = process.env.TURN_HOST
+// /admin: Basic auth (qualquer usuário) com a senha ADMIN_PASSWORD; sem ela o admin fica desligado.
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD
 const STUN = { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }
 
 function iceServers() {
@@ -27,10 +29,78 @@ function iceServers() {
 
 // Até MAX_SHARERS pessoas compartilham ao mesmo tempo; a próxima substitui quem está há mais tempo.
 const MAX_SHARERS = 2
-/** @type {Map<string, { sharers: string[], peers: Map<string, import('node:http').ServerResponse> }>} */
+/** @type {Map<string, { sharers: string[], createdAt: number, peers: Map<string, import('node:http').ServerResponse>, info: Map<string, PeerInfo> }>} */
 const rooms = new Map()
+/** @typedef {{ ip: string, ua: string, joinedAt: number }} PeerInfo */
 
 const indexHtml = await readFile(join(PUBLIC, 'index.html'))
+const adminHtml = await readFile(join(PUBLIC, 'admin.html'))
+
+function clientIp(req) {
+  // Traefik põe o IP do cliente em X-Real-Ip (e descarta X-Forwarded-For vindo de fora).
+  const xff = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()
+  const ip = String(req.headers['x-real-ip'] ?? '') || xff || req.socket.remoteAddress || ''
+  return ip.replace(/^::ffff:/, '')
+}
+
+// Geolocalização por IP (ipwho.is), em cache por 24h; só é consultada quando alguém entra numa sala.
+/** @type {Map<string, { at: number, geo: Promise<object | null> }>} */
+const geoCache = new Map()
+function isPrivateIp(ip) {
+  return !ip || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1$|f[cd]|fe80)/i.test(ip)
+}
+function geo(ip) {
+  if (isPrivateIp(ip)) return Promise.resolve(null)
+  const hit = geoCache.get(ip)
+  if (hit && Date.now() - hit.at < 86_400_000) return hit.geo
+  const p = fetch(`https://ipwho.is/${encodeURIComponent(ip)}?fields=success,city,region,country,country_code,latitude,longitude,connection`, {
+    signal: AbortSignal.timeout(4000),
+  })
+    .then((r) => r.json())
+    .then((d) =>
+      d?.success
+        ? { city: d.city, region: d.region, country: d.country, countryCode: d.country_code, lat: d.latitude, lon: d.longitude, isp: d.connection?.isp ?? d.connection?.org }
+        : null,
+    )
+    .catch(() => {
+      geoCache.delete(ip)
+      return null
+    })
+  geoCache.set(ip, { at: Date.now(), geo: p })
+  if (geoCache.size > 5000) geoCache.delete(geoCache.keys().next().value)
+  return p
+}
+
+function isAdmin(req) {
+  if (!ADMIN_PASSWORD) return false
+  const m = /^Basic (.+)$/.exec(String(req.headers.authorization ?? ''))
+  if (!m) return false
+  const pass = Buffer.from(Buffer.from(m[1], 'base64').toString().split(':').slice(1).join(':'))
+  const want = Buffer.from(ADMIN_PASSWORD)
+  return pass.length === want.length && timingSafeEqual(pass, want)
+}
+
+async function liveRooms() {
+  const out = []
+  for (const [id, room] of rooms) {
+    if (room.peers.size === 0) continue
+    const people = await Promise.all(
+      [...room.peers.keys()].map(async (peer) => {
+        const info = room.info.get(peer)
+        return {
+          peer,
+          sharing: room.sharers.includes(peer),
+          joinedAt: info?.joinedAt,
+          ip: info?.ip,
+          ua: info?.ua,
+          geo: info ? await geo(info.ip) : null,
+        }
+      }),
+    )
+    out.push({ id, createdAt: room.createdAt, people })
+  }
+  return out.sort((a, b) => b.people.length - a.people.length || a.createdAt - b.createdAt)
+}
 
 function randomRoom() {
   const abc = 'abcdefghijkmnopqrstuvwxyz'
@@ -50,6 +120,7 @@ function leave(roomId, peerId) {
   const room = rooms.get(roomId)
   if (!room) return
   room.peers.delete(peerId)
+  room.info.delete(peerId)
   if (room.sharers.includes(peerId)) {
     room.sharers = room.sharers.filter((p) => p !== peerId)
     broadcast(room, 'sharers', { sharers: room.sharers })
@@ -81,6 +152,20 @@ const server = createServer(async (req, res) => {
     return
   }
 
+  if (url.pathname === '/admin' || url.pathname === '/api/admin/rooms') {
+    if (!isAdmin(req)) {
+      if (!ADMIN_PASSWORD) return void res.writeHead(404, { 'content-type': 'text/plain' }).end('not found')
+      return void res.writeHead(401, { 'www-authenticate': 'Basic realm="golive admin"' }).end()
+    }
+    if (url.pathname === '/admin') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(adminHtml)
+    } else {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      res.end(JSON.stringify({ now: Date.now(), rooms: await liveRooms() }))
+    }
+    return
+  }
+
   if (url.pathname === '/') {
     res.writeHead(302, { location: `/${randomRoom()}`, 'cache-control': 'no-store' }).end()
     return
@@ -102,7 +187,7 @@ const server = createServer(async (req, res) => {
 
       let room = rooms.get(roomId)
       if (!room) {
-        room = { sharers: [], peers: new Map() }
+        room = { sharers: [], createdAt: Date.now(), peers: new Map(), info: new Map() }
         rooms.set(roomId, room)
       }
       // Reconexão do mesmo peer: troca a conexão antiga sem anunciar saída.
@@ -116,6 +201,9 @@ const server = createServer(async (req, res) => {
       })
       res.flushHeaders()
       room.peers.set(peerId, res)
+      const ip = clientIp(req)
+      room.info.set(peerId, { ip, ua: String(req.headers['user-agent'] ?? '').slice(0, 300), joinedAt: room.info.get(peerId)?.joinedAt ?? Date.now() })
+      geo(ip)
       send(res, 'hello', { sharers: room.sharers, peers: [...room.peers.keys()].filter((p) => p !== peerId) })
       broadcast(room, 'join', { peer: peerId }, peerId)
 
