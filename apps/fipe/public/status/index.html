@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobertura da base · FIPE Data</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #fff; --ink: #14171c; --muted: #6b7280; --line: #e5e7eb;
+  --accent: #2563eb; --ok: #16a34a; --warn: #d97706; --bad: #dc2626; --cell-empty: #eceef2;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d1014; --panel: #151a20; --ink: #e6e9ee; --muted: #8b94a3; --line: #252c35;
+          --accent: #5b8def; --ok: #34c06b; --warn: #e0a030; --bad: #ef5a5a; --cell-empty: #1e242c; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, sans-serif; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; margin-bottom: 18px; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 99px; font-weight: 600; font-size: 13px; background: var(--panel); border: 1px solid var(--line); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.rodando .dot { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+.pausado .dot { background: var(--warn); }
+.parado .dot, .ocioso .dot { background: var(--bad); }
+.sub { color: var(--muted); font-size: 12.5px; }
+.grid { display: grid; gap: 14px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.kpi .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.kpi .l { color: var(--muted); font-size: 12.5px; }
+.bar { height: 10px; background: var(--cell-empty); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s; }
+.bar.sm { height: 6px; }
+.two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); margin-bottom: 14px; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+.heat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 700px) { .heat { grid-template-columns: 1fr; } }
+.hm table { border-collapse: separate; border-spacing: 2px; width: 100%; table-layout: fixed; }
+.hm th { font-weight: 500; color: var(--muted); font-size: 10.5px; text-align: center; }
+.hm th.y { text-align: right; padding-right: 4px; width: 34px; }
+.hm td { height: 13px; border-radius: 2px; background: var(--cell-empty); cursor: default; }
+.hm td.fila { background: color-mix(in srgb, var(--accent) 12%, var(--cell-empty)); }
+.hm td.ok { background: var(--ok); }
+.hm td.falhou { background: var(--bad); }
+.hm td.fora { background: transparent; }
+.hm td.andamento { outline: 1.5px solid var(--accent); outline-offset: -1.5px; }
+.hm h3 { font-size: 13px; margin: 0 0 6px; display: flex; justify-content: space-between; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.t th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+table.t td { padding: 5px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+table.t td.n, table.t th.n { text-align: right; }
+.scroll { max-height: 420px; overflow: auto; }
+.tag { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--cell-empty); color: var(--muted); white-space: nowrap; }
+.tag.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.tag.andamento { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.mono { font-family: var(--mono); font-size: 12px; }
+svg text { fill: var(--muted); font-size: 10px; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tabs button { font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--panel); padding: 6px 9px; border-radius: 6px; font-size: 12px; z-index: 9; white-space: nowrap; }
+.err { color: var(--bad); }
+.overflow { overflow-x: auto; }
+</style>
+</head>
+<body>
+<a href="/" style="position:fixed;top:14px;right:18px;z-index:9;padding:6px 12px;border:1px solid rgba(255,255,255,.15);border-radius:8px;color:inherit;text-decoration:none;font:13px system-ui;background:rgba(0,0,0,.35)">FIPE Data →</a>
+<div class="wrap">
+  <header>
+    <h1>FIPE Backfill</h1>
+    <span id="estado" class="pill"><i class="dot"></i><span>carregando…</span></span>
+    <span class="sub" id="meta"></span>
+  </header>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <h2 style="margin:0">Progresso global</h2>
+      <span class="sub" id="pctlabel"></span>
+    </div>
+    <div class="bar"><i id="pctbar" style="width:0"></i></div>
+    <div class="sub" id="estnote" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <h2>Meses de referência × tipo</h2>
+    <div class="heat" id="heat"></div>
+    <div class="legend">
+      <span style="--c:var(--ok)">concluído</span>
+      <span style="--c:var(--cell-empty);outline:1.5px solid var(--accent)">em andamento</span>
+      <span style="--c:color-mix(in srgb,var(--accent) 12%,var(--cell-empty))">na fila</span>
+      <span style="--c:var(--bad)">falhou</span>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h2 id="ativotitle">Marcas do mês em andamento</h2>
+      <div class="scroll"><table class="t" id="marcasAtivo"></table></div>
+    </div>
+    <div class="card">
+      <h2>Velocidade (últimas 24h)</h2>
+      <div class="overflow" id="chart"></div>
+      <div class="sub" style="margin-top:6px">Barras: preços/hora · pontos vermelhos: pausas por rate limit</div>
+      <h2 style="margin-top:18px">Fila de tarefas</h2>
+      <table class="t" id="tasks"></table>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h2>Todas as marcas coletadas</h2>
+      <div class="tabs" id="marcaTabs"></div>
+      <div class="scroll"><table class="t" id="marcasGlobal"></table></div>
+    </div>
+    <div class="card">
+      <h2>Preços por ano-modelo</h2>
+      <div class="overflow" id="anos"></div>
+      <h2 style="margin-top:18px">Eventos recentes</h2>
+      <table class="t" id="eventos"></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Últimos preços coletados</h2>
+    <div class="overflow"><table class="t" id="recentes"></table></div>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('pt-BR');
+const brl = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0});
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago = ts => { if (!ts) return '—'; const s = Date.now()/1000 - ts;
+  if (s < 60) return `${Math.round(s)}s atrás`; if (s < 3600) return `${Math.round(s/60)} min atrás`;
+  if (s < 86400) return `${(s/3600).toFixed(1)} h atrás`; return `${(s/86400).toFixed(1)} dias atrás`; };
+const dur = h => { if (h == null) return '—'; if (h < 48) return `${h.toFixed(1)} h`;
+  const d = h / 24; return d < 60 ? `${d.toFixed(0)} dias` : `${(d/30).toFixed(1)} meses`; };
+const TIPOS = ['Carros', 'Motos', 'Caminhões'];
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+let tipoMarca = 'Todos', last = null;
+
+function kpi(v, l) { return `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`; }
+
+function render(d) {
+  last = d;
+  const labels = {rodando: 'Rodando', pausado: 'Pausado (rate limit)', parado: 'Serviço parado', ocioso: 'Sem atividade'};
+  $('estado').className = 'pill ' + d.estado;
+  $('estado').lastElementChild.textContent = labels[d.estado] || d.estado;
+  $('meta').innerHTML = `último preço ${ago(d.ultimo_preco)} · atualizado ${ago(d.gerado)} · cálculo ${d.calc_ms} ms` +
+    (d.erro ? ` · <span class="err">${esc(d.erro)}</span>` : '');
+
+  const ev = d.eventos_1h || {};
+  $('kpis').innerHTML = [
+    kpi(nf.format(d.coletados), 'preços coletados'),
+    kpi(`${d.meses_ok} <span class="sub">/ ${d.meses_total}</span>`, 'meses × tipo concluídos'),
+    kpi(nf.format(d.taxa_hora), 'preços / hora (média 6h)'),
+    kpi(nf.format(d.taxa_5m), 'preços nos últimos 5 min'),
+    kpi(nf.format(ev.transient || 0), 'pausas por rate limit (1h)'),
+    kpi(dur(d.eta_horas), 'tempo restante estimado'),
+    kpi(nf.format(Object.values(d.tasks).reduce((a, t) => a + (t.failed || 0), 0)), 'tarefas com falha'),
+  ].join('');
+
+  $('pctbar').style.width = Math.max(d.pct, .3) + '%';
+  $('pctlabel').textContent = `${d.pct.toLocaleString('pt-BR', {maximumFractionDigits: 2})}% · ${nf.format(d.coletados)} de ~${nf.format(d.estimado)} preços`;
+  const base = Object.entries(d.media_por_mes).map(([t, v]) =>
+    `${t}: ~${nf.format(v)}/mês ${d.media_base[t] ? `(média de ${d.media_base[t]} meses concluídos)` : '(chute inicial, nenhum mês concluído ainda)'}`).join(' · ');
+  $('estnote').textContent = `Total estimado a partir dos meses concluídos. ${base}. Meses antigos têm menos modelos, então a estimativa tende a cair com o tempo.`;
+
+  // heatmap: um grid por tipo, linhas = anos, colunas = meses
+  const anos = [...new Set(d.cells.map(c => c.ano))].sort((a, b) => b - a);
+  $('heat').innerHTML = [1, 2, 3].map(t => {
+    const cs = d.cells.filter(c => c.tipo === t);
+    const by = Object.fromEntries(cs.map(c => [`${c.ano}-${c.m}`, c]));
+    const ok = cs.filter(c => c.estado === 'ok').length;
+    const rows = anos.map(a => `<tr><th class="y">${a}</th>${MES.map((_, i) => {
+      const c = by[`${a}-${i + 1}`];
+      if (!c) return '<td class="fora"></td>';
+      const bg = c.estado === 'andamento' ? `style="background:color-mix(in srgb,var(--ok) ${Math.round(c.pct)}%,var(--cell-empty))"` : '';
+      return `<td class="${c.estado}" ${bg} data-tip="${esc(`${c.mes.trim()} · ${TIPOS[t-1]} · ${c.estado}${c.estado === 'andamento' ? ` ${c.pct}%` : ''} · ${nf.format(c.precos)} preços · ${c.marcas_ok}/${c.marcas} marcas`)}"></td>`;
+    }).join('')}</tr>`).join('');
+    return `<div class="hm"><h3>${TIPOS[t-1]}<span class="sub">${ok}/${cs.length}</span></h3>
+      <table><thead><tr><th class="y"></th>${MES.map(m => `<th>${m[0].toUpperCase()}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }).join('');
+
+  // marcas do mês ativo
+  if (d.ativo) {
+    const ms = d.marcas_ativo, okc = ms.filter(m => m.estado === 'ok').length;
+    $('ativotitle').textContent = `Marcas · ${d.ativo.tipo} · ${d.ativo.mes.trim()} (${okc}/${ms.length} concluídas)`;
+    const order = {andamento: 0, ok: 1, fila: 2};
+    $('marcasAtivo').innerHTML = `<thead><tr><th>Marca</th><th>Status</th><th class="n">Modelos</th><th class="n">Preços</th><th style="width:28%">Progresso</th></tr></thead><tbody>` +
+      [...ms].sort((a, b) => order[a.estado] - order[b.estado] || a.nome.localeCompare(b.nome)).map(m => {
+        const tot = m.precos + m.pendentes, p = m.estado === 'ok' ? 100 : tot ? 100 * m.precos / tot : 0;
+        const st = {ok: 'concluída', andamento: 'em andamento', fila: 'na fila'}[m.estado];
+        return `<tr><td>${esc(m.nome)}</td><td><span class="tag ${m.estado}">${st}</span></td><td class="n">${m.estado === 'fila' ? '—' : nf.format(m.modelos)}</td><td class="n">${nf.format(m.precos)}</td>
+          <td><div class="bar sm"><i style="width:${p}%;${m.estado === 'ok' ? 'background:var(--ok)' : ''}"></i></div></td></tr>`;
+      }).join('') + '</tbody>';
+  } else {
+    $('ativotitle').textContent = 'Marcas do mês em andamento';
+    $('marcasAtivo').innerHTML = '<tbody><tr><td class="sub">Nenhum mês em andamento agora.</td></tr></tbody>';
+  }
+
+  // chart preços/hora
+  const now = Math.floor(Date.now() / 3600000) * 3600, hrs = [...Array(24)].map((_, i) => now - (23 - i) * 3600);
+  const ph = Object.fromEntries(d.por_hora), eh = Object.fromEntries(d.eventos_hora);
+  const max = Math.max(1, ...hrs.map(h => ph[h] || 0)), W = 480, H = 130, bw = W / 24;
+  $('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H + 18}" width="100%" style="min-width:320px">
+    ${hrs.map((h, i) => { const v = ph[h] || 0, bh = (H - 10) * v / max, e = eh[h] || 0;
+      const t = new Date(h * 1000).getHours();
+      return `<rect x="${i * bw + 2}" y="${H - bh}" width="${bw - 4}" height="${bh}" rx="2" fill="var(--accent)" data-tip="${t}h · ${nf.format(v)} preços · ${e} pausas"/>` +
+        (e ? `<circle cx="${i * bw + bw / 2}" cy="6" r="${Math.min(2 + e / 4, 6)}" fill="var(--bad)" opacity=".75"/>` : '') +
+        (i % 3 === 0 ? `<text x="${i * bw + bw / 2}" y="${H + 14}" text-anchor="middle">${t}h</text>` : ''); }).join('')}
+    <text x="0" y="${H - (H - 10) - 2}" dy="10">${nf.format(max)}</text></svg>`;
+
+  // fila
+  const kinds = ['referencias', 'marcas', 'modelos', 'anos', 'valor'];
+  $('tasks').innerHTML = `<thead><tr><th>Etapa</th><th class="n">Feitas</th><th class="n">Pendentes</th><th class="n">Falhas</th></tr></thead><tbody>` +
+    kinds.filter(k => d.tasks[k]).map(k => { const t = d.tasks[k];
+      return `<tr><td>${k}</td><td class="n">${nf.format(t.done)}</td><td class="n">${nf.format(t.pending)}</td><td class="n">${t.failed ? `<span class="err">${nf.format(t.failed)}</span>` : 0}</td></tr>`; }).join('') + '</tbody>';
+
+  renderMarcas();
+
+  // anos-modelo
+  const am = d.anos_modelo.filter(([a]) => a), amax = Math.max(1, ...am.map(([, n]) => n)), AW = Math.max(480, am.length * 12);
+  const aw = AW / Math.max(am.length, 1);
+  $('anos').innerHTML = am.length ? `<svg viewBox="-8 0 ${AW + 24} 140" width="100%" style="min-width:${Math.min(AW, 640)}px">
+    ${am.map(([a, n], i) => { const bh = 110 * n / amax, lab = a >= 32000 ? '0km' : a;
+      return `<rect x="${i * aw + 1}" y="${115 - bh}" width="${aw - 2}" height="${bh}" rx="1.5" fill="var(--accent)" data-tip="${lab} · ${nf.format(n)} preços"/>` +
+        ((i % 5 === 0 || a >= 32000) ? `<text x="${i * aw + aw / 2}" y="132" text-anchor="middle">${lab}</text>` : ''); }).join('')}</svg>` : '<span class="sub">Sem dados ainda.</span>';
+
+  // eventos
+  $('eventos').innerHTML = d.ultimos_eventos.length ? `<tbody>` + d.ultimos_eventos.map(([at, k, m]) =>
+    `<tr><td class="sub" style="white-space:nowrap">${ago(at)}</td><td><span class="tag">${k === 'transient' ? 'rate limit' : 'erro FIPE'}</span></td><td class="mono">${esc(m)}</td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="sub">Nenhum evento registrado ainda.</td></tr></tbody>';
+
+  // recentes
+  $('recentes').innerHTML = `<thead><tr><th>Quando</th><th>Mês ref.</th><th>Tipo</th><th>Marca</th><th>Modelo</th><th class="n">Ano</th><th>Comb.</th><th class="n">Valor</th><th>Código FIPE</th></tr></thead><tbody>` +
+    d.recentes.map(r => `<tr><td class="sub" style="white-space:nowrap">${ago(r.at)}</td><td>${esc((r.mes || '').trim())}</td><td>${r.tipo}</td><td>${esc(r.marca)}</td><td>${esc(r.modelo)}</td>
+      <td class="n">${r.ano >= 32000 ? '0km' : r.ano}</td><td>${esc(r.comb)}</td><td class="n">${r.valor == null ? '—' : brl.format(r.valor)}</td><td class="mono">${esc(r.fipe)}</td></tr>`).join('') + '</tbody>';
+}
+
+function renderMarcas() {
+  const d = last; if (!d) return;
+  const tipos = ['Todos', ...TIPOS.filter(t => d.marcas_global.some(m => m.tipo === t))];
+  $('marcaTabs').innerHTML = tipos.map(t => `<button aria-pressed="${t === tipoMarca}" data-t="${t}">${t}</button>`).join('');
+  const ms = d.marcas_global.filter(m => tipoMarca === 'Todos' || m.tipo === tipoMarca);
+  $('marcasGlobal').innerHTML = `<thead><tr><th>Marca</th><th>Tipo</th><th class="n">Preços</th><th class="n">Meses</th><th class="n">Anos-modelo</th></tr></thead><tbody>` +
+    (ms.length ? ms.map(m => `<tr><td>${esc(m.nome)}</td><td class="sub">${m.tipo}</td><td class="n">${nf.format(m.precos)}</td><td class="n">${m.meses}</td>
+      <td class="n">${m.ano_min ? `${m.ano_min}–${m.ano_max}` : '0km'}</td></tr>`).join('') : '<tr><td class="sub" colspan="5">Sem dados ainda.</td></tr>') + '</tbody>';
+}
+
+$('marcaTabs').addEventListener('click', e => { const t = e.target.dataset.t; if (t) { tipoMarca = t; renderMarcas(); } });
+
+const tip = $('tip');
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest('[data-tip]');
+  if (!t) { tip.hidden = true; return; }
+  tip.textContent = t.dataset.tip; tip.hidden = false;
+  const x = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+});
+
+async function tick() {
+  try {
+    const r = await fetch('/api/status', {cache: 'no-store'});
+    const d = await r.json();
+    if (d.ready) render(d);
+  } catch (e) {
+    $('meta').innerHTML = `<span class="err">sem conexão com o dashboard (o túnel caiu?)</span>`;
+  }
+}
+tick(); setInterval(tick, 15000);
+</script>
+</body>
+</html>

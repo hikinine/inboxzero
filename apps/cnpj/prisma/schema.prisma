@@ -1,0 +1,115 @@
+// CNPJ Data (cnpj.codehall.io) — enriquecimento e prospecção de empresas sobre os dados abertos da Receita.
+// Este banco guarda só a parte SaaS (contas, chaves, créditos, auditoria). Os dados de CNPJ ficam na VM
+// lab-amigo e são servidos pelo backend Python (DATA_API_URL). Sem migrations: `prisma db push`.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("CNPJ_DATABASE_URL")
+}
+
+// Origem de uma requisição: API pública (key) ou explorador web (sessão).
+enum RequestSource {
+  API
+  EXPLORER
+}
+
+// Conta. `credits` é o saldo corrente; o histórico auditável fica em CreditLedger.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  credits      Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  apiKeys   ApiKey[]
+  requests  ApiRequest[]
+  ledger    CreditLedger[]
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+// Chave de API: só o hash SHA-256 (lookup) + prefixo/últimos 4 (exibição).
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  prefix     String
+  last4      String
+  keyHash    String    @unique
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  requests ApiRequest[]
+
+  @@index([userId])
+  @@map("api_keys")
+}
+
+// Uma linha por requisição de dados (API ou explorador): o que foi pedido, o que voltou e quanto custou.
+model ApiRequest {
+  id         String        @id // req_<…>, devolvido no header X-Request-Id
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiKeyId   String?
+  apiKey     ApiKey?       @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  source     RequestSource
+  method     String
+  endpoint   String // rota normalizada, ex.: GET /v1/cnpj/{cnpj}
+  params     Json? // filtros/consulta (sem segredos)
+  status     Int
+  errorCode  String?
+  results    Int           @default(0) // registros devolvidos
+  credits    Int           @default(0) // créditos debitados
+  durationMs Int?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@index([apiKeyId, createdAt])
+  @@index([endpoint])
+  @@map("api_requests")
+}
+
+// Livro-razão de créditos: cada débito/crédito com saldo resultante.
+model CreditLedger {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delta        Int
+  balanceAfter Int
+  reason       String // signup_bonus | usage | refund | admin_grant
+  refType      String? // api_request
+  refId        String?
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("credit_ledger")
+}
+
+// Eventos da conta (login, chaves, ajustes).
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  apiKeyId  String?
+  action    String // auth.register | auth.login | key.create | key.revoke | credits.grant
+  detail    Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}

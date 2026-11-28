@@ -1,0 +1,172 @@
+// Converte os registros crus da Receita (backend) no formato público e estável da API v1.
+
+export const SITUACOES: Record<number, string> = { 1: 'NULA', 2: 'ATIVA', 3: 'SUSPENSA', 4: 'INAPTA', 8: 'BAIXADA' };
+export const PORTES: Record<number, string> = { 0: 'NAO_INFORMADO', 1: 'MICRO_EMPRESA', 3: 'EMPRESA_PEQUENO_PORTE', 5: 'DEMAIS' };
+export const TIPO_SOCIO: Record<number, string> = { 1: 'PESSOA_JURIDICA', 2: 'PESSOA_FISICA', 3: 'ESTRANGEIRO' };
+export const FAIXA_ETARIA: Record<number, string> = {
+  0: 'NAO_SE_APLICA',
+  1: '0-12',
+  2: '13-20',
+  3: '21-30',
+  4: '31-40',
+  5: '41-50',
+  6: '51-60',
+  7: '61-70',
+  8: '71-80',
+  9: '80+',
+};
+
+export function formatCnpj(c: string): string {
+  return c.length === 14 ? `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}` : c;
+}
+
+function phone(ddd?: string | null, num?: string | null): string | null {
+  const d = (ddd ?? '').replace(/\D/g, '').replace(/^0+/, '');
+  const n = (num ?? '').replace(/\D/g, '');
+  if (!d || !n || /^0+$/.test(n)) return null;
+  return `+55${d}${n}`;
+}
+
+function yearsSince(date?: string | null): number | null {
+  if (!date) return null;
+  const ms = Date.now() - new Date(date).getTime();
+  return Math.round((ms / (365.25 * 24 * 3600 * 1000)) * 10) / 10;
+}
+
+function sn(v?: string | null): boolean | null {
+  return v === 'S' ? true : v === 'N' ? false : null;
+}
+
+function cnaeCode(c: number | null | undefined): string | null {
+  return c == null ? null : String(c).padStart(7, '0');
+}
+
+// Linha de prospecção (resultado de busca com full=1).
+export function leadFromRow(r: any) {
+  return {
+    cnpj: r.cnpj,
+    cnpj_formatado: formatCnpj(r.cnpj),
+    razao_social: r.razao_social,
+    nome_fantasia: r.nome_fantasia ?? null,
+    matriz: r.matriz_filial === 1,
+    situacao: SITUACOES[r.situacao_cadastral] ?? String(r.situacao_cadastral),
+    data_situacao: r.data_situacao_cadastral ?? null,
+    abertura: r.data_inicio_atividade ?? null,
+    idade_anos: yearsSince(r.data_inicio_atividade),
+    natureza_juridica: r.natureza_juridica ?? null,
+    porte: PORTES[r.porte] ?? null,
+    capital_social: r.capital_social ?? null,
+    simples: sn(r.opcao_simples),
+    mei: sn(r.opcao_mei),
+    cnae_principal: { codigo: cnaeCode(r.cnae_fiscal_principal), descricao: r.cnae_descricao ?? null },
+    cnaes_secundarios: (r.cnae_fiscal_secundaria ?? []).map(cnaeCode),
+    endereco: {
+      tipo_logradouro: r.tipo_logradouro ?? null,
+      logradouro: r.logradouro ?? null,
+      numero: r.numero ?? null,
+      complemento: r.complemento ?? null,
+      bairro: r.bairro ?? null,
+      cep: r.cep ?? null,
+      municipio: r.municipio_nome ?? null,
+      municipio_codigo_rf: r.municipio ?? null,
+      uf: r.uf ?? null,
+    },
+    contato: {
+      telefones: [phone(r.ddd_1, r.telefone_1), phone(r.ddd_2, r.telefone_2)].filter(Boolean),
+      email: r.email ? String(r.email).toLowerCase() : null,
+    },
+  };
+}
+
+// Ficha completa (enriquecimento).
+export function companyFromFicha(d: any, opts: { filiais?: boolean } = {}) {
+  const e = d.estabelecimento;
+  const emp = d.empresa ?? {};
+  const si = d.simples ?? {};
+  const [principal, ...secundarias] = d.atividades ?? [];
+  const atividade = (a: any) =>
+    a && {
+      codigo: cnaeCode(a.codigo),
+      descricao: a.descricao,
+      divisao: a.divisao ? { codigo: a.divisao, descricao: a.divisao_desc } : null,
+      secao: a.secao ? { codigo: a.secao, descricao: a.secao_desc } : null,
+    };
+  return {
+    cnpj: e.cnpj,
+    cnpj_formatado: formatCnpj(e.cnpj),
+    cnpj_basico: e.cnpj_basico,
+    matriz: e.matriz_filial === 1,
+    razao_social: emp.razao_social ?? null,
+    nome_fantasia: e.nome_fantasia ?? null,
+    situacao: {
+      codigo: SITUACOES[e.situacao_cadastral] ?? String(e.situacao_cadastral),
+      data: e.data_situacao_cadastral ?? null,
+      motivo: e.motivo_descricao ?? null,
+      especial: e.situacao_especial ?? null,
+    },
+    abertura: e.data_inicio_atividade ?? null,
+    idade_anos: yearsSince(e.data_inicio_atividade),
+    natureza_juridica: emp.natureza_juridica ? { codigo: emp.natureza_juridica, descricao: emp.natureza_descricao } : null,
+    porte: PORTES[emp.porte] ?? null,
+    capital_social: emp.capital_social ?? null,
+    ente_federativo: emp.ente_federativo ?? null,
+    simples: { optante: sn(si.opcao_simples), data_opcao: si.data_opcao_simples ?? null, data_exclusao: si.data_exclusao_simples ?? null },
+    mei: { optante: sn(si.opcao_mei), data_opcao: si.data_opcao_mei ?? null, data_exclusao: si.data_exclusao_mei ?? null },
+    atividade_principal: atividade(principal) ?? null,
+    atividades_secundarias: secundarias.map(atividade),
+    endereco: {
+      tipo_logradouro: e.tipo_logradouro ?? null,
+      logradouro: e.logradouro ?? null,
+      numero: e.numero ?? null,
+      complemento: e.complemento ?? null,
+      bairro: e.bairro ?? null,
+      cep: e.cep ?? null,
+      municipio: e.municipio_nome ?? null,
+      municipio_codigo_rf: e.municipio ?? null,
+      uf: e.uf ?? null,
+      pais: e.pais_descricao ?? null,
+      cidade_exterior: e.nome_cidade_exterior ?? null,
+    },
+    contato: {
+      telefones: [phone(e.ddd_1, e.telefone_1), phone(e.ddd_2, e.telefone_2)].filter(Boolean),
+      fax: phone(e.ddd_fax, e.fax),
+      email: e.email ? String(e.email).toLowerCase() : null,
+    },
+    responsavel: emp.qualificacao_responsavel_descricao ?? null,
+    socios: (d.socios ?? []).map((s: any) => ({
+      nome: s.nome_socio,
+      tipo: TIPO_SOCIO[s.identificador_socio] ?? null,
+      documento: s.cnpj_cpf_socio ?? null,
+      qualificacao: s.qualificacao_descricao ?? null,
+      data_entrada: s.data_entrada_sociedade ?? null,
+      faixa_etaria: FAIXA_ETARIA[s.faixa_etaria] ?? null,
+      pais: s.pais_descricao ?? null,
+      representante_legal: s.nome_representante
+        ? { nome: s.nome_representante, documento: s.representante_legal ?? null, qualificacao: s.qualificacao_representante_descricao ?? null }
+        : null,
+      empresas_do_socio: s.participacoes ?? null,
+    })),
+    estabelecimentos_total: d.filiais_total ?? null,
+    ...(opts.filiais
+      ? {
+          estabelecimentos: (d.filiais ?? []).map((f: any) => ({
+            cnpj: f.cnpj,
+            matriz: f.matriz_filial === 1,
+            nome_fantasia: f.nome_fantasia ?? null,
+            situacao: SITUACOES[f.situacao_cadastral] ?? null,
+            abertura: f.data_inicio_atividade ?? null,
+            municipio: f.municipio_nome ?? null,
+            uf: f.uf ?? null,
+            cnae_principal: cnaeCode(f.cnae_fiscal_principal),
+          })),
+        }
+      : {}),
+    participacoes_societarias: (d.participacoes ?? []).map((p: any) => ({
+      cnpj: p.cnpj,
+      razao_social: p.razao_social,
+      qualificacao: p.qualificacao,
+      data_entrada: p.data_entrada_sociedade,
+      situacao: SITUACOES[p.situacao_cadastral] ?? null,
+    })),
+  };
+}

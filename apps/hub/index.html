@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>codehall apps</title>
+<meta name="description" content="APIs de dados da codehall: validação de e-mail, empresas brasileiras (CNPJ) e Tabela FIPE.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23e5e5e6'/><path d='M9 9h6v6H9zM17 9h6v6h-6zM9 17h6v6H9zM17 17h6v6h-6z' fill='%2308090a'/></svg>">
+<style>
+  :root {
+    color-scheme: dark;
+    --void: #08090a; --carbon: #0f1011; --obsidian: #161718; --graphite: #23252a; --smoke: #383b3f;
+    --ash: #62666d; --fog: #8a8f98; --mist: #d0d6e0; --paper: #fff;
+    --green: #27a644; --red: #eb5757;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--void); color: var(--mist);
+    font: 15px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: -0.01em; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--graphite); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--paper); font-weight: 560; }
+  .brand svg { display: block; }
+  .floor { background: radial-gradient(60% 60% at 50% 0%, rgba(208,214,224,.07), transparent 70%); }
+  .hero { padding: 88px 0 56px; }
+  .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--ash); }
+  h1 { margin: 14px 0 0; color: var(--paper); font-weight: 520; letter-spacing: -0.025em; line-height: 1.04;
+    font-size: clamp(38px, 6vw, 60px); max-width: 15ch; }
+  .lead { margin: 18px 0 0; max-width: 560px; color: var(--fog); font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-bottom: 72px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { position: relative; display: flex; flex-direction: column; background: var(--carbon);
+    border: 1px solid var(--graphite); border-radius: 14px; padding: 22px; overflow: hidden;
+    transition: border-color .2s ease, transform .2s ease; }
+  .card:hover { border-color: var(--smoke); transform: translateY(-2px); }
+  .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--accent); opacity: .9; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ash); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--smoke); }
+  .status.on .dot { background: var(--green); box-shadow: 0 0 10px rgba(39,166,68,.6); }
+  .status.off .dot { background: var(--red); }
+  .card h2 { margin: 18px 0 2px; color: var(--paper); font-size: 20px; font-weight: 560; letter-spacing: -0.015em; }
+  .host { font-size: 12.5px; color: var(--ash); }
+  .card p { margin: 12px 0 0; color: var(--fog); font-size: 14px; }
+  ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 7px; font-size: 13.5px; color: var(--mist); }
+  li { display: flex; gap: 9px; align-items: flex-start; }
+  li::before { content: ""; flex: none; width: 4px; height: 4px; margin-top: 9px; border-radius: 50%; background: var(--accent); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+  .tag { font-size: 11.5px; padding: 3px 8px; border: 1px solid var(--graphite); border-radius: 6px; color: var(--fog); }
+  .links { display: flex; gap: 8px; margin-top: auto; padding-top: 22px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 520;
+    border: 1px solid var(--graphite); color: var(--mist); transition: background .15s; }
+  .btn:hover { background: rgba(255,255,255,.04); }
+  .btn.primary { background: var(--accent); border-color: transparent; color: var(--void); }
+  .btn.primary:hover { filter: brightness(1.06); background: var(--accent); }
+  .shared { border-top: 1px solid var(--graphite); padding: 56px 0; }
+  .shared h3 { margin: 10px 0 0; color: var(--paper); font-size: 26px; font-weight: 520; letter-spacing: -0.02em; }
+  .feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 26px;
+    background: var(--graphite); border: 1px solid var(--graphite); border-radius: 12px; overflow: hidden; }
+  @media (max-width: 900px) { .feats { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .feats { grid-template-columns: 1fr; } }
+  .feat { background: var(--carbon); padding: 18px; }
+  .feat b { display: block; color: var(--paper); font-weight: 540; font-size: 14.5px; }
+  .feat span { display: block; margin-top: 4px; color: var(--fog); font-size: 13px; }
+  footer { border-top: 1px solid var(--graphite); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 26px 24px; font-size: 12.5px; color: var(--ash); }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="/">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e5e5e6"/><path d="M9 9h6v6H9zM17 9h6v6h-6zM9 17h6v6H9zM17 17h6v6h-6z" fill="#08090a"/></svg>
+      codehall apps
+    </a>
+    <span class="mono" style="font-size:12px;color:var(--ash)" id="count">3 apps</span>
+  </div>
+</header>
+
+<main>
+  <section class="floor">
+    <div class="wrap hero">
+      <div class="eyebrow mono">apis de dados</div>
+      <h1>Dados brasileiros, prontos para a sua aplicação.</h1>
+      <p class="lead">E-mails, empresas e veículos, cada um com landing, documentação, painel, API keys, créditos e auditoria de cada consulta. Uma conta por app, todas começam grátis.</p>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="grid">
+      <article class="card" style="--accent:#e4f222" data-url="https://email-checker.codehall.io">
+        <div class="top">
+          <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#08090a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+          <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+        </div>
+        <h2>MX Check</h2>
+        <div class="host mono">email-checker.codehall.io</div>
+        <p>Esse e-mail existe? Valida formato, domínio descartável, MX e a caixa via SMTP antes de você enviar.</p>
+        <ul>
+          <li>Batch de até 1.000 e-mails por requisição</li>
+          <li>SMTP com detecção de catch-all</li>
+          <li>1 crédito por e-mail, 500 grátis no cadastro</li>
+        </ul>
+        <div class="tags"><span class="tag mono">e-mail</span><span class="tag mono">validação</span><span class="tag mono">SMTP</span></div>
+        <div class="links">
+          <a class="btn primary" href="https://email-checker.codehall.io">Abrir</a>
+          <a class="btn" href="https://email-checker.codehall.io/docs">Docs</a>
+        </div>
+      </article>
+
+      <article class="card" style="--accent:#7ea6ff" data-url="https://cnpj.codehall.io">
+        <div class="top">
+          <div class="logo"><svg width="20" height="20" viewBox="0 0 32 32"><path d="M9 23V12l7-4 7 4v11" fill="none" stroke="#08090a" stroke-width="2.6" stroke-linejoin="round"/><path d="M13 23v-5h6v5M13 14h6" stroke="#08090a" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+          <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+        </div>
+        <h2>CNPJ Data</h2>
+        <div class="host mono">cnpj.codehall.io</div>
+        <p>Toda empresa do Brasil numa API. Enriquecimento de CNPJ e prospecção de leads sobre os dados abertos da Receita Federal.</p>
+        <ul>
+          <li>74 milhões de estabelecimentos, atualizados todo mês</li>
+          <li>21 filtros de prospecção, contagem grátis</li>
+          <li>Sócios, grupos econômicos e explorador web</li>
+        </ul>
+        <div class="tags"><span class="tag mono">empresas</span><span class="tag mono">leads</span><span class="tag mono">Receita Federal</span></div>
+        <div class="links">
+          <a class="btn primary" href="https://cnpj.codehall.io">Abrir</a>
+          <a class="btn" href="https://cnpj.codehall.io/docs">Docs</a>
+          <a class="btn mono" href="https://cnpj.codehall.io/api/v1/openapi.json">OpenAPI</a>
+        </div>
+      </article>
+
+      <article class="card" style="--accent:#f5b544" data-url="https://fipe.codehall.io">
+        <div class="top">
+          <div class="logo"><svg width="20" height="20" viewBox="0 0 32 32"><path d="M7 19.5l1.8-5.2A2 2 0 0 1 10.7 13h10.6a2 2 0 0 1 1.9 1.3L25 19.5V22H7z" fill="none" stroke="#08090a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="11" cy="22" r="2" fill="#08090a"/><circle cx="21" cy="22" r="2" fill="#08090a"/></svg></div>
+          <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+        </div>
+        <h2>FIPE Data</h2>
+        <div class="host mono">fipe.codehall.io</div>
+        <p>A Tabela FIPE inteira numa API. Preço, histórico mês a mês, busca com filtros e lote de carros, motos e caminhões.</p>
+        <ul>
+          <li>Preço por código FIPE + ano-modelo</li>
+          <li>Histórico e variação para depreciação</li>
+          <li>Catálogo grátis, cobertura pública ao vivo</li>
+        </ul>
+        <div class="tags"><span class="tag mono">veículos</span><span class="tag mono">preços</span><span class="tag mono">Tabela FIPE</span></div>
+        <div class="links">
+          <a class="btn primary" href="https://fipe.codehall.io">Abrir</a>
+          <a class="btn" href="https://fipe.codehall.io/docs">Docs</a>
+          <a class="btn mono" href="https://fipe.codehall.io/api/v1/openapi.json">OpenAPI</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="shared">
+    <div class="wrap">
+      <div class="eyebrow mono">o mesmo em todos</div>
+      <h3>Um jeito só de integrar.</h3>
+      <div class="feats">
+        <div class="feat"><b>API key por integração</b><span>Bearer token, guardado só como hash. Gere e revogue no painel.</span></div>
+        <div class="feat"><b>Créditos simples</b><span>Saldo por conta, livro-razão de cada débito. Sem assinatura.</span></div>
+        <div class="feat"><b>Auditoria</b><span>Cada requisição com rota, parâmetros, status, créditos e IP.</span></div>
+        <div class="feat"><b>Documentação</b><span>Exemplos em curl, Python e Node; erros com código e request id.</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>codehall · apps</span>
+    <span class="mono">email-checker · cnpj · fipe</span>
+  </div>
+</footer>
+
+<script>
+  // Status ao vivo: pede só o cabeçalho de cada site (no-cors). Resposta opaca = no ar; erro de rede = fora.
+  document.querySelectorAll('.card[data-url]').forEach(function (card) {
+    var st = card.querySelector('.status'), lbl = card.querySelector('.lbl');
+    var ctrl = new AbortController();
+    var t = setTimeout(function () { ctrl.abort(); }, 8000);
+    fetch(card.dataset.url + '/?ping=' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal })
+      .then(function () { st.classList.add('on'); lbl.textContent = 'no ar'; })
+      .catch(function () { st.classList.add('off'); lbl.textContent = 'fora do ar'; })
+      .finally(function () { clearTimeout(t); });
+  });
+</script>
+</body>
+</html>
