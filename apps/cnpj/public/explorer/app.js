@@ -267,7 +267,8 @@ async function viewEmpresa(cnpj, params) {
   const end = [e.tipo_logradouro, e.logradouro].filter(Boolean).join(' ') + (e.numero ? `, ${e.numero}` : '') + (e.complemento ? ` — ${e.complemento}` : '');
   const endFull = `${end}, ${e.bairro || ''}, ${e.municipio_nome || ''} - ${e.uf || ''}, ${fmtCEP(e.cep)}`;
   const tab = params.tab || 'resumo';
-  const tabs = [['resumo', 'Resumo'], ['socios', 'Sócios', d.socios.length], ['filiais', 'Estabelecimentos', d.filiais_total], ['participacoes', 'Participações', d.participacoes.length], ['relacionadas', 'Empresas relacionadas'], ['rede', 'Rede'], ['json', 'Dados brutos']];
+  const sv = d.sancoes?.vigentes || 0, dv = d.divida_ativa?.resumo;
+  const tabs = [['resumo', 'Resumo'], ['compliance', 'Sanções e dívida', d.sancoes || d.divida_ativa ? sv + (dv ? dv.inscricoes : 0) : null], ['socios', 'Sócios', d.socios.length], ['filiais', 'Estabelecimentos', d.filiais_total], ['participacoes', 'Participações', d.participacoes.length], ['relacionadas', 'Empresas relacionadas'], ['rede', 'Rede'], ['json', 'Dados brutos']];
   app.innerHTML = `
   <div class="head">
     <div style="min-width:0;flex:1 1 480px">
@@ -276,6 +277,8 @@ async function viewEmpresa(cnpj, params) {
       <div class="ids"><span class="mono" style="font-size:15px">${fmtCNPJ(e.cnpj)}</span>${sitBadge(e.situacao_cadastral)}
         <span class="badge">${e.matriz_filial === 1 ? 'Matriz' : 'Filial'}</span>
         ${si.opcao_mei === 'S' ? '<span class="badge acc">MEI</span>' : si.opcao_simples === 'S' ? '<span class="badge acc">Simples Nacional</span>' : ''}
+        ${sv ? `<a class="badge s8" href="#/cnpj/${e.cnpj}?tab=compliance">${sv} sanç${sv > 1 ? 'ões' : 'ão'} vigente${sv > 1 ? 's' : ''}</a>` : ''}
+        ${dv ? `<a class="badge s3" href="#/cnpj/${e.cnpj}?tab=compliance">Dívida Ativa ${brl.format(dv.valor_total)}</a>` : ''}
         ${e.data_inicio_atividade ? `<span class="sub">aberta há ${idade(e.data_inicio_atividade)}</span>` : ''}</div>
     </div>
     <div class="actions">
@@ -329,6 +332,26 @@ async function viewEmpresa(cnpj, params) {
         <h2 style="margin-top:18px">Quadro societário</h2>
         ${d.socios.length ? d.socios.slice(0, 6).map(s => `<div style="margin-bottom:6px">${socioLink(s)} <span class="name2">· ${esc(s.qualificacao_descricao || '')}</span></div>`).join('') + (d.socios.length > 6 ? `<a href="#/cnpj/${e.cnpj}?tab=socios">ver todos (${d.socios.length})</a>` : '') : '<span class="sub">Sem sócios informados (comum em MEI e empresário individual).</span>'}
       </div></div>`;
+  } else if (tab === 'compliance') {
+    const S = d.sancoes, D = d.divida_ativa;
+    const sist = { SIDA: 'Não previdenciária', PREV: 'Previdenciária', FGTS: 'FGTS' };
+    T.innerHTML = `<div class="card"><h2>Sanções (CGU)</h2>
+      ${!S ? '<span class="sub">Base de sanções indisponível.</span>' : !S.itens.length ? '<span class="sub">Nenhuma sanção da empresa no CEIS, CNEP, CEPIM ou em acordos de leniência.</span>' : `<div class="tw"><table class="t"><thead><tr><th>Cadastro</th><th>Categoria</th><th>Órgão</th><th class="n">Início</th><th class="n">Fim</th><th class="n">Multa</th><th></th></tr></thead><tbody>
+        ${S.itens.map(x => `<tr><td><b>${esc(x.cadastro)}</b>${x.cnpj && x.cnpj !== e.cnpj ? `<div class="name2 mono">${fmtCNPJ(x.cnpj)}</div>` : ''}</td><td>${esc(x.categoria || '')}${x.situacao ? `<div class="name2">${esc(x.situacao)}</div>` : ''}</td>
+          <td>${esc(x.orgao || '')}<div class="name2">${esc([x.esfera, x.uf_orgao].filter(Boolean).join(' · '))}</div></td><td class="n">${fmtDate(x.data_inicio)}</td><td class="n">${fmtDate(x.data_fim) || '—'}</td>
+          <td class="n">${x.valor_multa != null ? brl.format(x.valor_multa) : '—'}</td><td>${x.vigente ? '<span class="badge s8">vigente</span>' : '<span class="badge">encerrada</span>'}</td></tr>`).join('')}</tbody></table></div>`}
+      <p class="sub">Fonte: ${esc(S?.fonte || 'CGU')}${S?.atualizado_em?.versao ? ` · arquivos ${esc(S.atualizado_em.versao)}` : ''}. Vale para a empresa toda (raiz ${e.cnpj_basico}).</p></div>
+      <div class="card" style="margin-top:14px"><h2>Dívida Ativa da União (PGFN)</h2>
+      ${!D ? '<span class="sub">Base da Dívida Ativa indisponível.</span>' : !D.tem_divida ? '<span class="sub">Nenhuma inscrição em Dívida Ativa da União.</span>' : `<dl class="kv">
+        <dt>Total</dt><dd><b>${brl.format(D.resumo.valor_total)}</b> em ${nf.format(D.resumo.inscricoes)} inscriç${D.resumo.inscricoes > 1 ? 'ões' : 'ão'}</dd>
+        <dt>Ajuizado</dt><dd>${brl.format(D.resumo.valor_ajuizado || 0)}</dd>
+        <dt>Por tipo</dt><dd>Não previdenciária ${brl.format(D.resumo.valor_nao_previdenciario || 0)} · Previdenciária ${brl.format(D.resumo.valor_previdenciario || 0)} · FGTS ${brl.format(D.resumo.valor_fgts || 0)}</dd>
+        <dt>Período</dt><dd>${fmtDate(D.resumo.primeira_inscricao)} a ${fmtDate(D.resumo.ultima_inscricao)}</dd></dl>
+        <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>Inscrição</th><th>Tipo</th><th>Receita</th><th>Situação</th><th class="n">Inscrita em</th><th class="n">Valor</th></tr></thead><tbody>
+        ${D.inscricoes.map(x => `<tr><td class="mono">${esc(x.numero_inscricao)}${x.cnpj !== e.cnpj ? `<div class="name2">${fmtCNPJ(x.cnpj)}</div>` : ''}</td><td>${sist[x.sistema] || x.sistema}<div class="name2">${esc(x.tipo_devedor || '')}</div></td>
+          <td>${esc(x.receita || '')}</td><td>${esc(x.situacao || '')}${x.ajuizado ? ' <span class="badge s3">ajuizada</span>' : ''}</td><td class="n">${fmtDate(x.data_inscricao)}</td><td class="n">${brl.format(x.valor || 0)}</td></tr>`).join('')}</tbody></table></div>
+        ${D.inscricoes_omitidas ? `<p class="sub">Mostrando as ${D.inscricoes.length} maiores; outras ${nf.format(D.inscricoes_omitidas)} na API.</p>` : ''}`}
+      <p class="sub">Fonte: ${esc(D?.fonte || 'PGFN')}${D?.referencia?.versao ? ` · ${esc(D.referencia.versao.replace('_trimestre_', ', trimestre '))}` : ''}. Inclui inscrições em que a empresa é corresponsável.</p></div>`;
   } else if (tab === 'socios') {
     T.innerHTML = d.socios.length ? `<div class="card" style="padding:0"><div class="tw"><table class="t"><thead><tr><th>Sócio</th><th>Documento</th><th>Qualificação</th><th>Faixa etária</th><th class="n">Entrada</th><th>Representante</th><th class="n">Empresas</th></tr></thead><tbody>
       ${d.socios.map(s => `<tr><td>${socioLink(s)}<div class="name2">${esc(META.tipos_socio[s.identificador_socio] || '')}${s.pais_descricao && s.pais !== 105 ? ' · ' + esc(s.pais_descricao) : ''}</div></td>

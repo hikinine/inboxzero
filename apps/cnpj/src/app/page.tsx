@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Building2, Filter, Network, ScrollText, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, Building2, Filter, Network, ScrollText, ShieldAlert, Sparkles, Zap } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
 import { ApiShowcase, AuditLog, BaseNumbers, Faq, HeroConsole, Reveal } from '@/components/landing/Sections';
 import { getSessionUser } from '@/lib/auth';
@@ -39,6 +39,12 @@ const USE_CASES = [
     code: 'GET /v1/prospeccao',
   },
   {
+    icon: ShieldAlert,
+    title: 'Compliance',
+    text: 'Saiba se a empresa tem sanção vigente na CGU (CEIS, CNEP, CEPIM) ou débitos na Dívida Ativa da União, e tire as duas coisas das suas listas.',
+    code: 'GET /v1/empresas/{cnpj}/compliance',
+  },
+  {
     icon: Network,
     title: 'Sócios e grupos',
     text: 'Encontre sócios por nome, veja todas as empresas de uma pessoa e mapeie grupos econômicos pelas empresas relacionadas.',
@@ -73,6 +79,9 @@ const FILTERS = [
   'com_telefone',
   'bairro',
   'cep',
+  'sancoes',
+  'divida_ativa',
+  'divida_ativa_min',
   'q',
 ];
 
@@ -168,11 +177,11 @@ export default async function LandingPage() {
         <div className="mx-auto max-w-page px-6 py-24">
           <Reveal>
             <SectionLabel>o que dá pra fazer</SectionLabel>
-            <H2>Quatro jeitos de usar a mesma base.</H2>
+            <H2>Cinco jeitos de usar a mesma base.</H2>
           </Reveal>
           <div className="mt-10 grid gap-3 sm:grid-cols-2">
             {USE_CASES.map((u, i) => (
-              <Reveal key={u.title} delay={i * 70}>
+              <Reveal key={u.title} delay={i * 70} className={i === USE_CASES.length - 1 ? 'sm:col-span-2' : ''}>
                 <div className="card h-full p-6">
                   <u.icon size={18} className="text-brand" />
                   <h3 className="mt-4 text-[17px] text-white" style={{ fontWeight: 510 }}>

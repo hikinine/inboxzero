@@ -41,6 +41,93 @@ function cnaeCode(c: number | null | undefined): string | null {
   return c == null ? null : String(c).padStart(7, '0');
 }
 
+function money(v: unknown): number | null {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+const CADASTROS: Record<string, string> = {
+  CEIS: 'Cadastro de Empresas Inidôneas e Suspensas',
+  CNEP: 'Cadastro Nacional de Empresas Punidas (Lei Anticorrupção)',
+  CEPIM: 'Entidades sem fins lucrativos impedidas de receber transferências',
+  LENIENCIA: 'Acordo de leniência',
+};
+const SISTEMAS: Record<string, string> = { SIDA: 'NAO_PREVIDENCIARIA', PREV: 'PREVIDENCIARIA', FGTS: 'FGTS' };
+
+// Sanções da CGU (CEIS, CNEP, CEPIM, leniência) no formato público.
+export function sancoesFrom(s: any) {
+  if (!s) return null;
+  return {
+    vigentes: s.vigentes,
+    total: s.total,
+    atualizado_em: s.atualizado_em?.versao ?? null,
+    fonte: s.fonte,
+    itens: (s.itens ?? []).map((x: any) => ({
+      cadastro: x.cadastro,
+      cadastro_descricao: CADASTROS[x.cadastro] ?? null,
+      vigente: x.vigente,
+      categoria: x.categoria ?? null,
+      cnpj: x.cnpj ?? null,
+      nome: x.nome ?? null,
+      orgao: x.orgao ?? null,
+      uf_orgao: x.uf_orgao || null,
+      esfera: x.esfera || null,
+      abrangencia: x.abrangencia || null,
+      data_inicio: x.data_inicio ?? null,
+      data_fim: x.data_fim ?? null,
+      data_publicacao: x.data_publicacao ?? null,
+      data_transito_julgado: x.data_transito ?? null,
+      valor_multa: money(x.valor_multa),
+      processo: x.processo || null,
+      fundamentacao: x.fundamentacao || null,
+      situacao: x.situacao ?? null,
+      detalhe: x.detalhe ?? null,
+      observacoes: x.observacoes ?? null,
+    })),
+  };
+}
+
+// Dívida Ativa da União (PGFN) no formato público.
+export function dividaFrom(d: any) {
+  if (!d) return null;
+  const r = d.resumo;
+  return {
+    tem_divida: d.tem_divida,
+    referencia: d.referencia?.versao ?? null,
+    fonte: d.fonte,
+    resumo: r
+      ? {
+          inscricoes: r.inscricoes,
+          valor_total: money(r.valor_total),
+          valor_como_devedor_principal: money(r.valor_principal),
+          valor_ajuizado: money(r.valor_ajuizado),
+          valor_nao_previdenciario: money(r.valor_nao_previdenciario),
+          valor_previdenciario: money(r.valor_previdenciario),
+          valor_fgts: money(r.valor_fgts),
+          inscricoes_em_cobranca: r.em_cobranca,
+          primeira_inscricao: r.primeira_inscricao ?? null,
+          ultima_inscricao: r.ultima_inscricao ?? null,
+        }
+      : null,
+    inscricoes: (d.inscricoes ?? []).map((x: any) => ({
+      numero: x.numero_inscricao,
+      cnpj: x.cnpj,
+      tipo: SISTEMAS[x.sistema] ?? x.sistema,
+      devedor: x.tipo_devedor,
+      situacao: x.tipo_situacao,
+      situacao_detalhe: x.situacao,
+      receita: x.receita ?? null,
+      data_inscricao: x.data_inscricao ?? null,
+      ajuizada: x.ajuizado,
+      valor: money(x.valor),
+      uf: x.uf || null,
+      unidade: x.unidade || null,
+    })),
+    inscricoes_omitidas: d.inscricoes_omitidas ?? 0,
+  };
+}
+
 // Linha de prospecção (resultado de busca com full=1).
 export function leadFromRow(r: any) {
   return {
@@ -74,6 +161,10 @@ export function leadFromRow(r: any) {
     contato: {
       telefones: [phone(r.ddd_1, r.telefone_1), phone(r.ddd_2, r.telefone_2)].filter(Boolean),
       email: r.email ? String(r.email).toLowerCase() : null,
+    },
+    compliance: {
+      sancoes_vigentes: r.sancoes_vigentes ?? null,
+      divida_ativa_total: money(r.divida_ativa_total),
     },
   };
 }
@@ -168,5 +259,7 @@ export function companyFromFicha(d: any, opts: { filiais?: boolean } = {}) {
       data_entrada: p.data_entrada_sociedade,
       situacao: SITUACOES[p.situacao_cadastral] ?? null,
     })),
+    sancoes: sancoesFrom(d.sancoes),
+    divida_ativa: dividaFrom(d.divida_ativa ? { ...d.divida_ativa, inscricoes: (d.divida_ativa.inscricoes ?? []).slice(0, 20) } : null),
   };
 }

@@ -135,6 +135,21 @@ export function parseSearch(raw: Raw, { pagination = true }: { pagination?: bool
     echo.cep = d;
   }
 
+  // compliance: sanções vigentes da CGU e Dívida Ativa da União (PGFN), pela raiz do CNPJ
+  for (const [field, key] of [['sancoes', 'sancoes'], ['divida_ativa', 'divida']] as const) {
+    if (raw[field] == null || raw[field] === '') continue;
+    const v = String(raw[field]).toLowerCase();
+    if (v !== 'sem' && v !== 'com') throw new ApiFail(400, 'invalid_filter', `"${field}" deve ser "sem" ou "com".`);
+    b[key] = v;
+    echo[field] = v;
+  }
+  const d1 = num(raw.divida_ativa_min, 'divida_ativa_min');
+  if (d1 !== undefined) (b.divida_min = d1), (echo.divida_ativa_min = d1);
+  const d2 = num(raw.divida_ativa_max, 'divida_ativa_max');
+  if (d2 !== undefined) (b.divida_max = d2), (echo.divida_ativa_max = d2);
+  if (b.divida === 'sem' && (d1 !== undefined || d2 !== undefined))
+    throw new ApiFail(400, 'invalid_filter', '"divida_ativa_min/max" não combinam com divida_ativa="sem".');
+
   if (raw.ordem) {
     const o = String(raw.ordem);
     if (!(ORDENS as readonly string[]).includes(o))

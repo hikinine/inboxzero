@@ -118,11 +118,12 @@ const NAV: [string, string][] = [
   ['erros', 'Erros'],
   ['filtros', 'Filtros de prospecção'],
   ['campos', 'Campos e códigos'],
+  ['compliance-fontes', 'Sanções e Dívida Ativa'],
   ['receitas', 'Receitas'],
   ['auditoria', 'Auditoria'],
 ];
 
-const GROUPS = ['Enriquecimento', 'Prospecção', 'Sócios', 'Referências', 'Conta e auditoria'] as const;
+const GROUPS = ['Enriquecimento', 'Compliance', 'Prospecção', 'Sócios', 'Referências', 'Conta e auditoria'] as const;
 
 const RECIPE_PY = `import os, time, csv, requests
 
@@ -353,6 +354,32 @@ curl ${BASE_URL}/empresas/47960950000121 -H "Authorization: Bearer $CNPJ_API_KEY
             Sobre os dados: são exatamente os publicados pela Receita. Telefone e e-mail são os informados no cadastro do CNPJ e podem
             estar desatualizados. O CPF dos sócios vem mascarado na origem (LGPD). Ao usar os contatos para prospecção, siga a LGPD:
             base legal, opt-out e nada de spam.
+          </P>
+
+          <H2 id="compliance-fontes">Sanções e Dívida Ativa</H2>
+          <P>
+            Além do cadastro da Receita, cruzamos cada empresa com duas bases públicas, sempre pela raiz do CNPJ (matriz e filiais
+            juntas):
+          </P>
+          <Table
+            head={['base', 'o que é', 'atualização']}
+            rows={[
+              ['CEIS (CGU)', 'Empresas inidôneas e suspensas: impedidas de licitar ou contratar com o poder público', 'diária'],
+              ['CNEP (CGU)', 'Empresas punidas pela Lei Anticorrupção (multas, publicação extraordinária)', 'diária'],
+              ['CEPIM (CGU)', 'Entidades sem fins lucrativos impedidas de receber transferências federais', 'diária'],
+              ['Acordos de leniência (CGU)', 'Acordos firmados pela empresa; aparecem na ficha, mas não contam como sanção', 'diária'],
+              ['Dívida Ativa da União (PGFN)', 'Débitos inscritos: não previdenciários, previdenciários e FGTS, inclusive como corresponsável', 'trimestral'],
+            ]}
+          />
+          <P>
+            Uma sanção é <b className="text-mist">vigente</b> quando não tem data final ou o prazo ainda não acabou (CEPIM conta sempre, porque a CGU
+            tira a entidade da lista quando o impedimento acaba). Na prospecção, <C>sancoes=sem</C> e <C>divida_ativa=sem</C> limpam a lista;{' '}
+            <C>divida_ativa_min</C> acha devedores acima de um valor. Cada lead traz <C>compliance.sancoes_vigentes</C> e{' '}
+            <C>compliance.divida_ativa_total</C>; o detalhe fica em <C>/empresas/{'{cnpj}'}/compliance</C>.
+          </P>
+          <P>
+            Só entram pessoas jurídicas. As listas da CGU também publicam pessoas físicas, com CPF completo, e a PGFN publica devedores
+            pessoa física: nada disso é carregado.
           </P>
 
           <H2 id="receitas">Receitas</H2>

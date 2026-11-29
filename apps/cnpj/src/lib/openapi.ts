@@ -5,7 +5,7 @@ export type Endpoint = {
   id: string;
   method: 'GET' | 'POST';
   path: string;
-  group: 'Enriquecimento' | 'Prospecção' | 'Sócios' | 'Referências' | 'Conta e auditoria';
+  group: 'Enriquecimento' | 'Compliance' | 'Prospecção' | 'Sócios' | 'Referências' | 'Conta e auditoria';
   title: string;
   desc: string;
   cost: string;
@@ -38,6 +38,10 @@ export const FILTER_PARAMS: Param[] = [
   { name: 'com_telefone', in: 'query', type: 'boolean', desc: 'Só empresas com telefone cadastrado.' },
   { name: 'bairro', in: 'query', type: 'string', desc: 'Parte do nome do bairro.' },
   { name: 'cep', in: 'query', type: 'string', desc: 'Prefixo do CEP (2 a 8 dígitos), ex.: 401 = Salvador centro.' },
+  { name: 'sancoes', in: 'query', type: 'string', desc: '"sem": tira empresas com sanção vigente na CGU (CEIS, CNEP, CEPIM). "com": só as sancionadas.', example: 'sem' },
+  { name: 'divida_ativa', in: 'query', type: 'string', desc: '"sem": só empresas sem inscrição na Dívida Ativa da União (PGFN). "com": só as devedoras.', example: 'sem' },
+  { name: 'divida_ativa_min', in: 'query', type: 'number', desc: 'Dívida Ativa total mínima (R$), somando as inscrições da empresa.' },
+  { name: 'divida_ativa_max', in: 'query', type: 'number', desc: 'Dívida Ativa total máxima (R$).' },
   { name: 'ordem', in: 'query', type: 'string', desc: 'relevancia (com q), abertura_desc (padrão sem q), abertura_asc, capital_desc, nome.' },
 ];
 
@@ -70,6 +74,7 @@ const LEAD_EXAMPLE = {
     uf: 'PR',
   },
   contato: { telefones: ['+553588121153'], email: 'contato@exemplo.com.br' },
+  compliance: { sancoes_vigentes: 0, divida_ativa_total: 0 },
 };
 
 export const ENDPOINTS: Endpoint[] = [
@@ -160,6 +165,87 @@ export const ENDPOINTS: Endpoint[] = [
       total: 1,
       empresas: [{ via_socio: { nome: 'FULANO DE TAL', documento: '***123456**' }, cnpj: '…', razao_social: '…', qualificacao: 'Diretor', situacao: 'ATIVA' }],
     },
+  },
+  {
+    id: 'compliance',
+    method: 'GET',
+    path: '/empresas/{cnpj}/compliance',
+    group: 'Compliance',
+    title: 'Sanções e Dívida Ativa de uma empresa',
+    desc: 'Sanções da CGU (CEIS, CNEP, CEPIM e acordos de leniência) e todas as inscrições na Dívida Ativa da União (PGFN: não previdenciária, previdenciária e FGTS). Vale para a empresa toda, somando matriz e filiais pela raiz do CNPJ. `alerta` é true se houver sanção vigente ou dívida. A ficha de /empresas/{cnpj} traz os mesmos blocos, com até 20 inscrições.',
+    cost: '1 crédito (0 se não encontrar)',
+    params: [{ name: 'cnpj', in: 'path', type: 'string', required: true, desc: 'CNPJ (14 dígitos) ou raiz (8).', example: '12345678000195' }],
+    curl: `curl ${BASE_URL}/empresas/12345678000195/compliance \\\n  -H "Authorization: Bearer $CNPJ_API_KEY"`,
+    response: {
+  "cnpj_basico": "12345678",
+  "cnpj_consultado": "12.345.678/0001-95",
+  "razao_social": "EXEMPLO AUTOMACAO INDUSTRIAL LTDA",
+  "alerta": true,
+  "sancoes": {
+    "vigentes": 1,
+    "total": 1,
+    "atualizado_em": "ceis=20261127 cnep=20261127 cepim=20261126 leniencia=20261127",
+    "fonte": "CGU / Portal da Transparência (CEIS, CNEP, CEPIM, Acordos de Leniência)",
+    "itens": [
+      {
+        "cadastro": "CEIS",
+        "cadastro_descricao": "Cadastro de Empresas Inidôneas e Suspensas",
+        "vigente": true,
+        "categoria": "Declaração de Inidoneidade com prazo determinado",
+        "cnpj": "12345678000195",
+        "nome": "EXEMPLO AUTOMACAO INDUSTRIAL LTDA",
+        "orgao": "Câmara Municipal de Exemplo - MG",
+        "uf_orgao": "MG",
+        "esfera": "MUNICIPAL",
+        "abrangencia": "Todas as Esferas em todos os Poderes",
+        "data_inicio": "2025-03-25",
+        "data_fim": "2029-03-25",
+        "data_publicacao": "2025-03-11",
+        "data_transito_julgado": "2025-03-24",
+        "valor_multa": null,
+        "processo": "04/2024",
+        "fundamentacao": "LEI 8666 - ART. 87, IV - …",
+        "situacao": null,
+        "detalhe": null,
+        "observacoes": null
+      }
+    ]
+  },
+  "divida_ativa": {
+    "tem_divida": true,
+    "referencia": "2026_trimestre_03",
+    "fonte": "PGFN, Dívida Ativa da União (SIDA, Previdenciária e FGTS)",
+    "resumo": {
+      "inscricoes": 3,
+      "valor_total": 445849.43,
+      "valor_como_devedor_principal": 445849.43,
+      "valor_ajuizado": null,
+      "valor_nao_previdenciario": 445849.43,
+      "valor_previdenciario": null,
+      "valor_fgts": null,
+      "inscricoes_em_cobranca": 1,
+      "primeira_inscricao": "2021-07-26",
+      "ultima_inscricao": "2025-02-10"
+    },
+    "inscricoes": [
+      {
+        "numero": "6062100000000",
+        "cnpj": "12345678000195",
+        "tipo": "NAO_PREVIDENCIARIA",
+        "devedor": "PRINCIPAL",
+        "situacao": "Em cobrança",
+        "situacao_detalhe": "ATIVA EM COBRANCA",
+        "receita": "Receita da dívida ativa - IRPJ",
+        "data_inscricao": "2025-02-10",
+        "ajuizada": false,
+        "valor": 301245.1,
+        "uf": "MG",
+        "unidade": "MINAS GERAIS"
+      }
+    ],
+    "inscricoes_omitidas": 0
+  }
+},
   },
   {
     id: 'prospeccao',
@@ -381,7 +467,7 @@ export function openapiDocument() {
     },
     servers: [{ url: BASE_URL }],
     security: [{ bearer: [] }],
-    tags: ['Enriquecimento', 'Prospecção', 'Sócios', 'Referências', 'Conta e auditoria'].map((name) => ({ name })),
+    tags: ['Enriquecimento', 'Compliance', 'Prospecção', 'Sócios', 'Referências', 'Conta e auditoria'].map((name) => ({ name })),
     paths,
     components: {
       securitySchemes: { bearer: { type: 'http', scheme: 'bearer', description: 'API key gerada no painel (cnpj_…). Também aceita o header x-api-key.' } },
