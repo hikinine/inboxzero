@@ -4,168 +4,450 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>codehall apps</title>
-<meta name="description" content="APIs de dados da codehall: validação de e-mail, empresas brasileiras (CNPJ) e Tabela FIPE.">
+<meta name="description" content="Showroom da codehall: APIs de dados brasileiros (e-mail, CNPJ, Tabela FIPE) e o UI Catalog de componentes shadcn/ui.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23e5e5e6'/><path d='M9 9h6v6H9zM17 9h6v6h-6zM9 17h6v6H9zM17 17h6v6h-6z' fill='%2308090a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: dark;
-    --void: #08090a; --carbon: #0f1011; --obsidian: #161718; --graphite: #23252a; --smoke: #383b3f;
+    --void: #060708; --carbon: #0e0f11; --obsidian: #15161a; --graphite: #23252a; --smoke: #383b3f;
     --ash: #62666d; --fog: #8a8f98; --mist: #d0d6e0; --paper: #fff;
     --green: #27a644; --red: #eb5757;
   }
+  @property --angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   html, body { margin: 0; background: var(--void); color: var(--mist);
     font: 15px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased; }
+    -webkit-font-smoothing: antialiased; overflow-x: clip; }
   a { color: inherit; text-decoration: none; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: -0.01em; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-  header { border-bottom: 1px solid var(--graphite); }
-  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -0.01em; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+  .progress { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 60; transform-origin: 0 50%; transform: scaleX(0);
+    background: linear-gradient(90deg, #e4f222, #7ea6ff, #f5b544, #a78bfa); pointer-events: none; }
+  @supports (animation-timeline: scroll()) { .progress { animation: grow linear both; animation-timeline: scroll(root); } }
+  @keyframes grow { to { transform: scaleX(1); } }
+
+  header { position: sticky; top: 0; z-index: 50; border-bottom: 1px solid rgba(255,255,255,.06);
+    background: rgba(6,7,8,.55); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; }
   .brand { display: flex; align-items: center; gap: 10px; color: var(--paper); font-weight: 560; }
   .brand svg { display: block; }
-  .floor { background: radial-gradient(60% 60% at 50% 0%, rgba(208,214,224,.07), transparent 70%); }
-  .hero { padding: 88px 0 56px; }
-  .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--ash); }
-  h1 { margin: 14px 0 0; color: var(--paper); font-weight: 520; letter-spacing: -0.025em; line-height: 1.04;
-    font-size: clamp(38px, 6vw, 60px); max-width: 15ch; }
-  .lead { margin: 18px 0 0; max-width: 560px; color: var(--fog); font-size: 16px; }
-  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-bottom: 72px; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  .card { position: relative; display: flex; flex-direction: column; background: var(--carbon);
-    border: 1px solid var(--graphite); border-radius: 14px; padding: 22px; overflow: hidden;
-    transition: border-color .2s ease, transform .2s ease; }
-  .card:hover { border-color: var(--smoke); transform: translateY(-2px); }
-  .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--accent); opacity: .9; }
-  .top { display: flex; align-items: center; justify-content: space-between; }
-  .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; }
-  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ash); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--smoke); }
-  .status.on .dot { background: var(--green); box-shadow: 0 0 10px rgba(39,166,68,.6); }
-  .status.off .dot { background: var(--red); }
-  .card h2 { margin: 18px 0 2px; color: var(--paper); font-size: 20px; font-weight: 560; letter-spacing: -0.015em; }
+  .hdr-r { display: flex; align-items: center; gap: 18px; font-size: 13px; color: var(--fog); }
+  .hdr-r a:hover { color: var(--paper); }
+  @media (max-width: 560px) { .hdr-r a { display: none; } }
+  .live { position: relative; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px rgba(39,166,68,.8); }
+  .live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 1.6s cubic-bezier(0,0,.2,1) infinite; }
+  @keyframes ping { 75%, 100% { transform: scale(2.8); opacity: 0; } }
+
+  .hero { position: relative; isolation: isolate; overflow: hidden; min-height: min(92vh, 900px); display: grid; place-items: center; }
+  #warp { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+  .aurora { position: absolute; inset: -25%; z-index: -3; filter: blur(90px); opacity: .55; pointer-events: none;
+    background:
+      radial-gradient(28% 26% at 28% 34%, rgba(126,166,255,.35), transparent 70%),
+      radial-gradient(24% 22% at 72% 26%, rgba(167,139,250,.32), transparent 70%),
+      radial-gradient(26% 26% at 60% 74%, rgba(245,181,68,.2), transparent 70%),
+      radial-gradient(22% 22% at 34% 76%, rgba(228,242,34,.12), transparent 70%);
+    animation: aurora 18s ease-in-out infinite alternate; }
+  @keyframes aurora { 0% { transform: translate3d(-4%,-2%,0) rotate(0); } 50% { transform: translate3d(4%,3%,0) rotate(9deg) scale(1.08); } 100% { transform: translate3d(-2%,4%,0) rotate(-6deg); } }
+  .vignette { position: absolute; inset: 0; z-index: -1; background: radial-gradient(75% 65% at 50% 45%, transparent 35%, var(--void) 100%); }
+  .hero-in { text-align: center; padding: 110px 24px 90px; }
+  .pill { display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); backdrop-filter: blur(8px);
+    font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--mist); }
+  h1 { margin: 26px auto 0; color: var(--paper); font-weight: 560; letter-spacing: -0.035em; line-height: .98;
+    font-size: clamp(46px, 8.4vw, 104px); max-width: 13ch; }
+  .shine { background: linear-gradient(100deg, #fff 0%, #a78bfa 22%, #7ea6ff 36%, #fff 48%, #f5b544 62%, #e4f222 76%, #fff 100%);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shine 9s linear infinite; filter: drop-shadow(0 0 30px rgba(167,139,250,.3)); }
+  @keyframes shine { to { background-position: -250% 0; } }
+  .lead { margin: 26px auto 0; max-width: 600px; color: var(--fog); font-size: 17.5px; }
+  .cta { display: flex; justify-content: center; gap: 12px; margin-top: 36px; flex-wrap: wrap; }
+  .btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px;
+    font-size: 14.5px; font-weight: 520; border: 1px solid rgba(255,255,255,.1); color: var(--mist); background: rgba(255,255,255,.03);
+    backdrop-filter: blur(8px); transition: background .2s, transform .2s, border-color .2s; }
+  .btn:hover { background: rgba(255,255,255,.07); transform: translateY(-1px); border-color: rgba(255,255,255,.2); }
+  .btn.primary { background: var(--paper); color: var(--void); border-color: transparent; box-shadow: 0 0 34px rgba(167,139,250,.35); }
+  .btn.primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(167,139,250,.55) 50%, transparent 65%);
+    transform: translateX(-120%); animation: sheen 3.6s ease-in-out infinite; }
+  @keyframes sheen { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+  .orbit { position: relative; width: 300px; height: 300px; margin: 64px auto 0; }
+  .orbit .ring { position: absolute; inset: 0; border-radius: 50%; border: 1px dashed rgba(255,255,255,.12); }
+  .orbit .ring.r2 { inset: 48px; border-style: solid; border-color: rgba(255,255,255,.06); }
+  .orbit .core { position: absolute; inset: 112px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #a78bfa 35%, rgba(126,166,255,0) 70%);
+    filter: blur(2px); animation: pulse 3.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.18); opacity: .8; } }
+  .orbit .spin { position: absolute; inset: 0; animation: spin 28s linear infinite; }
+  .orbit .sat { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 14px;
+    display: grid; place-items: center; background: var(--accent); box-shadow: 0 0 30px var(--accent), inset 0 0 0 1px rgba(255,255,255,.3);
+    transform: rotate(var(--a)) translate(150px) rotate(calc(-1 * var(--a))); }
+  .orbit .sat > span { display: grid; place-items: center; animation: spin 28s linear infinite reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .ticker { position: relative; overflow: hidden; border-block: 1px solid rgba(255,255,255,.07); background: rgba(14,15,17,.6); padding: 14px 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  .ticker .row { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+  .ticker span { display: inline-flex; align-items: center; gap: 12px; padding: 0 26px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--fog); white-space: nowrap; }
+  .ticker i { width: 4px; height: 4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+
+  .section-h { padding: 110px 0 20px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #a78bfa; }
+  .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; opacity: .6; }
+  h2 { margin: 16px 0 0; color: var(--paper); font-size: clamp(34px, 4.6vw, 52px); font-weight: 560; letter-spacing: -0.03em; line-height: 1.02; }
+  .filters { display: flex; gap: 6px; margin-top: 28px; flex-wrap: wrap; }
+  .chip { font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--graphite); background: transparent; color: var(--fog); cursor: pointer; transition: all .2s; }
+  .chip:hover { color: var(--paper); border-color: var(--smoke); }
+  .chip.on { background: var(--paper); color: var(--void); border-color: transparent; }
+
+  .exhibit { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: center; padding: 70px 0; }
+  .exhibit:nth-child(even) { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+  .exhibit:nth-child(even) .info { order: 2; }
+  .exhibit.rv.in { transition: opacity .5s, transform .5s, filter .5s; }
+  .exhibit.dim { opacity: .14; filter: grayscale(1) blur(2px); transform: scale(.98); pointer-events: none; }
+  @media (max-width: 900px) { .exhibit, .exhibit:nth-child(even) { grid-template-columns: 1fr; gap: 34px; } .exhibit:nth-child(even) .info { order: 0; } }
+  .num { font-size: 12px; color: var(--ash); }
+  .info .top { display: flex; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+  .logo { width: 46px; height: 46px; border-radius: 13px; background: var(--accent); display: grid; place-items: center;
+    box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 0 1px rgba(255,255,255,.35); }
+  .info h3 { margin: 0; color: var(--paper); font-size: 30px; font-weight: 560; letter-spacing: -0.025em; line-height: 1.1; }
   .host { font-size: 12.5px; color: var(--ash); }
-  .card p { margin: 12px 0 0; color: var(--fog); font-size: 14px; }
-  ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 7px; font-size: 13.5px; color: var(--mist); }
-  li { display: flex; gap: 9px; align-items: flex-start; }
-  li::before { content: ""; flex: none; width: 4px; height: 4px; margin-top: 9px; border-radius: 50%; background: var(--accent); }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
-  .tag { font-size: 11.5px; padding: 3px 8px; border: 1px solid var(--graphite); border-radius: 6px; color: var(--fog); }
-  .links { display: flex; gap: 8px; margin-top: auto; padding-top: 22px; }
-  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 520;
-    border: 1px solid var(--graphite); color: var(--mist); transition: background .15s; }
-  .btn:hover { background: rgba(255,255,255,.04); }
-  .btn.primary { background: var(--accent); border-color: transparent; color: var(--void); }
-  .btn.primary:hover { filter: brightness(1.06); background: var(--accent); }
-  .shared { border-top: 1px solid var(--graphite); padding: 56px 0; }
-  .shared h3 { margin: 10px 0 0; color: var(--paper); font-size: 26px; font-weight: 520; letter-spacing: -0.02em; }
-  .feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 26px;
-    background: var(--graphite); border: 1px solid var(--graphite); border-radius: 12px; overflow: hidden; }
+  .status { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ash); margin-left: auto;
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--graphite); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--smoke); }
+  .status.on .dot { background: var(--green); box-shadow: 0 0 10px rgba(39,166,68,.8); animation: blink 2s ease-in-out infinite; }
+  .status.off .dot { background: var(--red); }
+  @keyframes blink { 50% { opacity: .4; } }
+  .info p { margin: 20px 0 0; color: var(--fog); font-size: 16px; }
+  .info ul { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 9px; font-size: 14px; color: var(--mist); }
+  .info li { display: flex; gap: 10px; align-items: flex-start; }
+  .info li::before { content: ""; flex: none; width: 5px; height: 5px; margin-top: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+  .tag { font-size: 11.5px; padding: 3px 9px; border: 1px solid var(--graphite); border-radius: 6px; color: var(--fog); }
+  .links { display: flex; gap: 8px; margin-top: 26px; flex-wrap: wrap; }
+  .links .btn { padding: 9px 15px; font-size: 13.5px; }
+  .links .btn.go { background: var(--accent); color: var(--void); border-color: transparent; box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .links .btn.go:hover { filter: brightness(1.08); }
+
+  .case { position: relative; isolation: isolate; perspective: 1400px; }
+  .case::before { content: ""; position: absolute; left: 12%; right: 12%; top: -90px; height: 220px; z-index: -1; pointer-events: none;
+    background: conic-gradient(from 180deg at 50% 0%, transparent 160deg, color-mix(in srgb, var(--accent) 22%, transparent) 180deg, transparent 200deg);
+    filter: blur(8px); opacity: .9; }
+  .case::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: -46px; height: 60px; border-radius: 50%; z-index: -1;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 35%, transparent), transparent); filter: blur(12px); }
+  .glass { position: relative; border-radius: 18px; padding: 1px; transform-style: preserve-3d; transition: transform .35s cubic-bezier(.2,.7,.2,1);
+    background: conic-gradient(from var(--angle), transparent 0 62%, var(--accent) 76%, #fff 80%, transparent 88%), linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.09));
+    animation: angle 6s linear infinite; box-shadow: 0 40px 120px -30px color-mix(in srgb, var(--accent) 45%, transparent); }
+  @keyframes angle { to { --angle: 360deg; } }
+  .screen { position: relative; isolation: isolate; border-radius: 17px; background: linear-gradient(180deg, #111216, #0b0c0e); overflow: hidden; min-height: 340px; }
+  .screen::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), color-mix(in srgb, var(--accent) 14%, transparent), transparent 45%); }
+  .bar { display: flex; align-items: center; gap: 6px; padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .bar b { width: 9px; height: 9px; border-radius: 50%; background: var(--smoke); }
+  .bar span { margin-left: 8px; font-size: 11.5px; color: var(--ash); }
+  .reflect { position: absolute; inset: 0; pointer-events: none; border-radius: 17px;
+    background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.05) 48%, transparent 56%); background-size: 250% 100%; animation: glare 7s ease-in-out infinite; }
+  @keyframes glare { 0%, 40% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
+
+  .pv { padding: 18px; }
+  .mail-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; font-size: 13px; opacity: 0; transform: translateY(6px);
+    transition: opacity .35s, transform .35s; }
+  .mail-row.in { opacity: 1; transform: none; }
+  .mail-row + .mail-row { margin-top: 4px; }
+  .mail-row .addr { flex: 1; color: var(--mist); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mail-row .res { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--graphite); color: var(--ash); white-space: nowrap; transition: all .3s; }
+  .res.ok { color: #d6e34f; border-color: rgba(228,242,34,.35); background: rgba(228,242,34,.08); }
+  .res.bad { color: #ff8a8a; border-color: rgba(235,87,87,.35); background: rgba(235,87,87,.08); }
+  .res.warn { color: #f5c26b; border-color: rgba(245,181,68,.35); background: rgba(245,181,68,.08); }
+  .scan { height: 2px; margin: 4px 28px 18px; border-radius: 2px; background: rgba(255,255,255,.06); overflow: hidden; }
+  .scan i { display: block; height: 100%; width: 30%; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: scanx 1.4s ease-in-out infinite; }
+  @keyframes scanx { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+
+  .graph { position: relative; height: 300px; }
+  .graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .graph .hud { position: absolute; left: 16px; bottom: 14px; right: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .big { color: var(--paper); font-size: 34px; font-weight: 560; letter-spacing: -0.03em; line-height: 1; text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .small { font-size: 11px; color: var(--ash); letter-spacing: .08em; text-transform: uppercase; margin-top: 4px; }
+
+  .chart { padding: 18px 18px 14px; }
+  .chart .model { font-size: 12px; color: var(--ash); }
+  .chart .name { color: var(--paper); font-size: 17px; font-weight: 520; margin-top: 2px; }
+  .chart .price { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .chart svg { display: block; width: 100%; height: 170px; margin-top: 10px; overflow: visible; }
+  .chart .line { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 6px var(--accent));
+    stroke-dasharray: 1200; stroke-dashoffset: 1200; vector-effect: non-scaling-stroke; }
+  .chart.play .line { animation: draw 2.2s cubic-bezier(.3,.6,.2,1) forwards; }
+  .chart .area { fill: url(#fipeGrad); opacity: 0; }
+  .chart.play .area { animation: fadein 1s .9s forwards; }
+  @keyframes fadein { to { opacity: 1; } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .chart .tabs { display: flex; gap: 4px; }
+  .chart .tabs span { font-size: 11px; padding: 3px 9px; border-radius: 6px; color: var(--ash); transition: all .3s; }
+  .chart .tabs span.on { background: rgba(255,255,255,.07); color: var(--paper); }
+
+  .ui-grid { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 52px; gap: 10px; padding: 18px; }
+  .blk { border-radius: 11px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); position: relative; overflow: hidden;
+    animation: float 6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  @keyframes float { 50% { transform: translateY(-5px); border-color: color-mix(in srgb, var(--accent) 40%, transparent); } }
+  .blk::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.06) 50%, transparent 70%);
+    transform: translateX(-100%); animation: shimmer 3.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  @keyframes shimmer { 60%, 100% { transform: translateX(100%); } }
+  .blk .ln { position: absolute; left: 12px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); }
+  .tgl { position: absolute; right: 12px; top: 50%; width: 34px; height: 20px; margin-top: -10px; border-radius: 999px; background: rgba(255,255,255,.1); transition: background .35s; }
+  .tgl::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .35s cubic-bezier(.3,.7,.2,1.3); }
+  .tgl.on { background: var(--accent); } .tgl.on::after { transform: translateX(14px); }
+  .ubtn { position: absolute; inset: 11px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 520; }
+  .ubtn.a { background: var(--accent); color: var(--void); } .ubtn.b { border: 1px solid rgba(255,255,255,.14); color: var(--mist); }
+  .avatar { position: absolute; left: 12px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #7ea6ff); }
+  .bars { position: absolute; left: 12px; right: 12px; bottom: 10px; top: 14px; display: flex; align-items: flex-end; gap: 5px; }
+  .bars i { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent)); animation: bar 2.4s ease-in-out infinite alternate; animation-delay: var(--d); height: var(--h); }
+  @keyframes bar { to { height: calc(var(--h) * .45); } }
+  .mcp { position: absolute; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); display: flex; gap: 6px; flex-wrap: wrap; }
+  .mcp span { font-size: 10.5px; padding: 2px 7px; border-radius: 5px; border: 1px solid rgba(255,255,255,.12); color: var(--fog); }
+
+  .shared { position: relative; padding: 110px 0 120px; border-top: 1px solid var(--graphite); overflow-x: clip; }
+  .shared::before { content: ""; position: absolute; top: -1px; left: 0; width: 28%; height: 1px; background: linear-gradient(90deg, transparent, #a78bfa, transparent); animation: beam 7s ease-in-out infinite; }
+  @keyframes beam { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
+  .feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 36px; }
   @media (max-width: 900px) { .feats { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 520px) { .feats { grid-template-columns: 1fr; } }
-  .feat { background: var(--carbon); padding: 18px; }
-  .feat b { display: block; color: var(--paper); font-weight: 540; font-size: 14.5px; }
-  .feat span { display: block; margin-top: 4px; color: var(--fog); font-size: 13px; }
+  .feat { position: relative; isolation: isolate; background: var(--carbon); border: 1px solid var(--graphite); border-radius: 14px; padding: 22px; }
+  .feat::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: radial-gradient(300px circle at var(--mx, -999px) var(--my, -999px), rgba(167,139,250,.85), transparent 45%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .feat::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(400px circle at var(--mx, -999px) var(--my, -999px), rgba(167,139,250,.1), transparent 45%); }
+  .feat .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #a78bfa;
+    background: linear-gradient(180deg, rgba(167,139,250,.2), rgba(167,139,250,.04)); box-shadow: inset 0 0 0 1px rgba(167,139,250,.3), 0 0 24px rgba(167,139,250,.15); }
+  .feat b { display: block; margin-top: 16px; color: var(--paper); font-weight: 540; font-size: 15px; }
+  .feat span { display: block; margin-top: 6px; color: var(--fog); font-size: 13.5px; }
+
   footer { border-top: 1px solid var(--graphite); }
   footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 26px 24px; font-size: 12.5px; color: var(--ash); }
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+
+  .rv { opacity: 0; transform: translateY(26px); filter: blur(8px); transition: opacity .9s cubic-bezier(.2,.6,.2,1), transform .9s cubic-bezier(.2,.6,.2,1), filter .9s; }
+  .rv.in { opacity: 1; transform: none; filter: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .rv { opacity: 1; transform: none; filter: none; }
+    .mail-row { opacity: 1; transform: none; }
+    .chart .line { stroke-dashoffset: 0; } .chart .area { opacity: 1; }
+    .progress { display: none; }
+  }
 </style>
 </head>
 <body>
+<div class="progress"></div>
 <header>
   <div class="wrap">
     <a class="brand" href="/">
       <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e5e5e6"/><path d="M9 9h6v6H9zM17 9h6v6h-6zM9 17h6v6H9zM17 17h6v6h-6z" fill="#08090a"/></svg>
       codehall apps
     </a>
-    <span class="mono" style="font-size:12px;color:var(--ash)" id="count">3 apps</span>
+    <div class="hdr-r">
+      <a href="#showroom">Showroom</a>
+      <a href="#plataforma">Plataforma</a>
+      <span class="mono" style="display:inline-flex;align-items:center;gap:8px"><span class="live"></span><span id="count">4 apps</span></span>
+    </div>
   </div>
 </header>
 
 <main>
-  <section class="floor">
-    <div class="wrap hero">
-      <div class="eyebrow mono">apis de dados</div>
-      <h1>Dados brasileiros, prontos para a sua aplicação.</h1>
-      <p class="lead">E-mails, empresas e veículos, cada um com landing, documentação, painel, API keys, créditos e auditoria de cada consulta. Uma conta por app, todas começam grátis.</p>
+  <section class="hero">
+    <div class="aurora"></div>
+    <canvas id="warp" aria-hidden="true"></canvas>
+    <div class="vignette"></div>
+    <div class="hero-in">
+      <div class="rv"><span class="pill mono"><span class="live"></span><span id="scr">showroom · codehall</span></span></div>
+      <h1 class="rv" style="transition-delay:.08s">Os apps da codehall, <span class="shine">em exposição.</span></h1>
+      <p class="lead rv" style="transition-delay:.16s">APIs de dados brasileiros e ferramentas para quem constrói produto. Cada peça no ar, com status ao vivo, documentação e conta grátis.</p>
+      <div class="cta rv" style="transition-delay:.24s">
+        <a class="btn primary" href="#showroom">Ver o showroom <span aria-hidden="true">↓</span></a>
+        <a class="btn" href="#plataforma">Como funciona</a>
+      </div>
+      <div class="orbit rv" style="transition-delay:.32s" aria-hidden="true">
+        <div class="ring"></div><div class="ring r2"></div><div class="core"></div>
+        <div class="spin">
+          <div class="sat" style="--a:0deg;--accent:#e4f222"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#08090a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span></div>
+          <div class="sat" style="--a:90deg;--accent:#7ea6ff"><span><svg width="22" height="22" viewBox="0 0 32 32"><path d="M9 23V12l7-4 7 4v11" fill="none" stroke="#08090a" stroke-width="2.6" stroke-linejoin="round"/><path d="M13 23v-5h6v5M13 14h6" stroke="#08090a" stroke-width="2.6" stroke-linecap="round"/></svg></span></div>
+          <div class="sat" style="--a:180deg;--accent:#f5b544"><span><svg width="22" height="22" viewBox="0 0 32 32"><path d="M7 19.5l1.8-5.2A2 2 0 0 1 10.7 13h10.6a2 2 0 0 1 1.9 1.3L25 19.5V22H7z" fill="none" stroke="#08090a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="11" cy="22" r="2" fill="#08090a"/><circle cx="21" cy="22" r="2" fill="#08090a"/></svg></span></div>
+          <div class="sat" style="--a:270deg;--accent:#a78bfa"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#08090a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg></span></div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="wrap">
-    <div class="grid">
-      <article class="card" style="--accent:#e4f222" data-url="https://email-checker.codehall.io">
-        <div class="top">
-          <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#08090a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
-          <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+  <div class="ticker mono" aria-hidden="true">
+    <div class="row" id="tk"></div>
+  </div>
+
+  <section class="wrap" id="showroom">
+    <div class="section-h rv">
+      <div class="eyebrow mono">showroom</div>
+      <h2>Quatro peças. Todas funcionando.</h2>
+      <div class="filters">
+        <button class="chip on" data-f="all">Todos</button>
+        <button class="chip" data-f="dados">APIs de dados</button>
+        <button class="chip" data-f="dev">Ferramentas de dev</button>
+      </div>
+    </div>
+
+    <div id="exhibits">
+      <article class="exhibit rv" data-cat="dados" data-url="https://email-checker.codehall.io" style="--accent:#e4f222">
+        <div class="info">
+          <div class="num mono">01 / api de dados</div>
+          <div class="top">
+            <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#08090a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+            <div><h3>MX Check</h3><div class="host mono">email-checker.codehall.io</div></div>
+            <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+          </div>
+          <p>Esse e-mail existe? Valida formato, domínio descartável, MX e a caixa via SMTP antes de você enviar.</p>
+          <ul>
+            <li>Batch de até 1.000 e-mails por requisição</li>
+            <li>SMTP com detecção de catch-all</li>
+            <li>1 crédito por e-mail, 500 grátis no cadastro</li>
+          </ul>
+          <div class="tags"><span class="tag mono">e-mail</span><span class="tag mono">validação</span><span class="tag mono">SMTP</span></div>
+          <div class="links">
+            <a class="btn go" href="https://email-checker.codehall.io">Abrir →</a>
+            <a class="btn" href="https://email-checker.codehall.io/docs">Docs</a>
+          </div>
         </div>
-        <h2>MX Check</h2>
-        <div class="host mono">email-checker.codehall.io</div>
-        <p>Esse e-mail existe? Valida formato, domínio descartável, MX e a caixa via SMTP antes de você enviar.</p>
-        <ul>
-          <li>Batch de até 1.000 e-mails por requisição</li>
-          <li>SMTP com detecção de catch-all</li>
-          <li>1 crédito por e-mail, 500 grátis no cadastro</li>
-        </ul>
-        <div class="tags"><span class="tag mono">e-mail</span><span class="tag mono">validação</span><span class="tag mono">SMTP</span></div>
-        <div class="links">
-          <a class="btn primary" href="https://email-checker.codehall.io">Abrir</a>
-          <a class="btn" href="https://email-checker.codehall.io/docs">Docs</a>
-        </div>
+        <div class="case"><div class="glass tilt"><div class="screen">
+          <div class="bar"><b></b><b></b><b></b><span class="mono">POST /v1/verify/batch</span></div>
+          <div class="pv mono" id="pv-mail"></div>
+          <div class="scan"><i></i></div>
+          <div class="reflect"></div>
+        </div></div></div>
       </article>
 
-      <article class="card" style="--accent:#7ea6ff" data-url="https://cnpj.codehall.io">
-        <div class="top">
-          <div class="logo"><svg width="20" height="20" viewBox="0 0 32 32"><path d="M9 23V12l7-4 7 4v11" fill="none" stroke="#08090a" stroke-width="2.6" stroke-linejoin="round"/><path d="M13 23v-5h6v5M13 14h6" stroke="#08090a" stroke-width="2.6" stroke-linecap="round"/></svg></div>
-          <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+      <article class="exhibit rv" data-cat="dados" data-url="https://cnpj.codehall.io" style="--accent:#7ea6ff">
+        <div class="info">
+          <div class="num mono">02 / api de dados</div>
+          <div class="top">
+            <div class="logo"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M9 23V12l7-4 7 4v11" fill="none" stroke="#08090a" stroke-width="2.6" stroke-linejoin="round"/><path d="M13 23v-5h6v5M13 14h6" stroke="#08090a" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+            <div><h3>CNPJ Data</h3><div class="host mono">cnpj.codehall.io</div></div>
+            <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+          </div>
+          <p>Toda empresa do Brasil numa API. Enriquecimento de CNPJ, prospecção de leads e compliance sobre os dados abertos da Receita Federal, da CGU e da PGFN.</p>
+          <ul>
+            <li>74 milhões de estabelecimentos, atualizados todo mês</li>
+            <li>24 filtros de prospecção, contagem grátis</li>
+            <li>Sócios, grupos econômicos, sanções e dívida ativa</li>
+          </ul>
+          <div class="tags"><span class="tag mono">empresas</span><span class="tag mono">leads</span><span class="tag mono">compliance</span></div>
+          <div class="links">
+            <a class="btn go" href="https://cnpj.codehall.io">Abrir →</a>
+            <a class="btn" href="https://cnpj.codehall.io/docs">Docs</a>
+            <a class="btn mono" href="https://cnpj.codehall.io/api/v1/openapi.json">OpenAPI</a>
+          </div>
         </div>
-        <h2>CNPJ Data</h2>
-        <div class="host mono">cnpj.codehall.io</div>
-        <p>Toda empresa do Brasil numa API. Enriquecimento de CNPJ e prospecção de leads sobre os dados abertos da Receita Federal.</p>
-        <ul>
-          <li>74 milhões de estabelecimentos, atualizados todo mês</li>
-          <li>21 filtros de prospecção, contagem grátis</li>
-          <li>Sócios, grupos econômicos e explorador web</li>
-        </ul>
-        <div class="tags"><span class="tag mono">empresas</span><span class="tag mono">leads</span><span class="tag mono">Receita Federal</span></div>
-        <div class="links">
-          <a class="btn primary" href="https://cnpj.codehall.io">Abrir</a>
-          <a class="btn" href="https://cnpj.codehall.io/docs">Docs</a>
-          <a class="btn mono" href="https://cnpj.codehall.io/api/v1/openapi.json">OpenAPI</a>
-        </div>
+        <div class="case"><div class="glass tilt"><div class="screen">
+          <div class="bar"><b></b><b></b><b></b><span class="mono">rede societária</span></div>
+          <div class="graph">
+            <canvas id="pv-graph" aria-hidden="true"></canvas>
+            <div class="hud">
+              <div><div class="big mono" id="pv-cnpj-n">0</div><div class="small mono">estabelecimentos</div></div>
+              <div style="text-align:right"><div class="big mono" style="font-size:22px" id="pv-cnpj-s">0</div><div class="small mono">com sanção vigente</div></div>
+            </div>
+          </div>
+          <div class="reflect"></div>
+        </div></div></div>
       </article>
 
-      <article class="card" style="--accent:#f5b544" data-url="https://fipe.codehall.io">
-        <div class="top">
-          <div class="logo"><svg width="20" height="20" viewBox="0 0 32 32"><path d="M7 19.5l1.8-5.2A2 2 0 0 1 10.7 13h10.6a2 2 0 0 1 1.9 1.3L25 19.5V22H7z" fill="none" stroke="#08090a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="11" cy="22" r="2" fill="#08090a"/><circle cx="21" cy="22" r="2" fill="#08090a"/></svg></div>
-          <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+      <article class="exhibit rv" data-cat="dados" data-url="https://fipe.codehall.io" style="--accent:#f5b544">
+        <div class="info">
+          <div class="num mono">03 / api de dados</div>
+          <div class="top">
+            <div class="logo"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M7 19.5l1.8-5.2A2 2 0 0 1 10.7 13h10.6a2 2 0 0 1 1.9 1.3L25 19.5V22H7z" fill="none" stroke="#08090a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="11" cy="22" r="2" fill="#08090a"/><circle cx="21" cy="22" r="2" fill="#08090a"/></svg></div>
+            <div><h3>FIPE Data</h3><div class="host mono">fipe.codehall.io</div></div>
+            <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+          </div>
+          <p>A Tabela FIPE inteira numa API. Preço, histórico mês a mês, busca com filtros e lote de carros, motos e caminhões.</p>
+          <ul>
+            <li>Preço por código FIPE + ano-modelo</li>
+            <li>Histórico e variação para depreciação</li>
+            <li>Catálogo grátis, cobertura pública ao vivo</li>
+          </ul>
+          <div class="tags"><span class="tag mono">veículos</span><span class="tag mono">preços</span><span class="tag mono">Tabela FIPE</span></div>
+          <div class="links">
+            <a class="btn go" href="https://fipe.codehall.io">Abrir →</a>
+            <a class="btn" href="https://fipe.codehall.io/docs">Docs</a>
+            <a class="btn mono" href="https://fipe.codehall.io/api/v1/openapi.json">OpenAPI</a>
+          </div>
         </div>
-        <h2>FIPE Data</h2>
-        <div class="host mono">fipe.codehall.io</div>
-        <p>A Tabela FIPE inteira numa API. Preço, histórico mês a mês, busca com filtros e lote de carros, motos e caminhões.</p>
-        <ul>
-          <li>Preço por código FIPE + ano-modelo</li>
-          <li>Histórico e variação para depreciação</li>
-          <li>Catálogo grátis, cobertura pública ao vivo</li>
-        </ul>
-        <div class="tags"><span class="tag mono">veículos</span><span class="tag mono">preços</span><span class="tag mono">Tabela FIPE</span></div>
-        <div class="links">
-          <a class="btn primary" href="https://fipe.codehall.io">Abrir</a>
-          <a class="btn" href="https://fipe.codehall.io/docs">Docs</a>
-          <a class="btn mono" href="https://fipe.codehall.io/api/v1/openapi.json">OpenAPI</a>
+        <div class="case"><div class="glass tilt"><div class="screen">
+          <div class="bar"><b></b><b></b><b></b><span class="mono">GET /v1/precos/{codigo}/historico</span></div>
+          <div class="chart" id="pv-chart">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="model mono" id="pv-model">&nbsp;</div>
+              <div class="tabs mono"><span class="on">carros</span><span>motos</span><span>caminhões</span></div>
+            </div>
+            <div class="name" id="pv-name">&nbsp;</div>
+            <div class="price"><span class="big mono" id="pv-price">R$ 0</span><span class="mono" style="font-size:12px;color:#ff8a8a" id="pv-var"></span></div>
+            <svg viewBox="0 0 400 170" preserveAspectRatio="none" aria-hidden="true">
+              <defs><linearGradient id="fipeGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f5b544" stop-opacity=".35"/><stop offset="1" stop-color="#f5b544" stop-opacity="0"/></linearGradient></defs>
+              <g stroke="rgba(255,255,255,.06)"><line x1="0" x2="400" y1="42" y2="42"/><line x1="0" x2="400" y1="85" y2="85"/><line x1="0" x2="400" y1="128" y2="128"/></g>
+              <path class="area" id="pv-area" d=""/>
+              <path class="line" id="pv-line" d=""/>
+            </svg>
+          </div>
+          <div class="reflect"></div>
+        </div></div></div>
+      </article>
+
+      <article class="exhibit rv" data-cat="dev" data-url="https://ui.codehall.io" style="--accent:#a78bfa">
+        <div class="info">
+          <div class="num mono">04 / ferramenta de dev</div>
+          <div class="top">
+            <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#08090a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+            <div><h3>UI Catalog</h3><div class="host mono">ui.codehall.io</div></div>
+            <span class="status"><span class="dot"></span><span class="lbl">verificando</span></span>
+          </div>
+          <p>Componentes, blocos, páginas e ilustrações shadcn/ui com preview ao vivo. Instale pelo registry ou peça direto ao seu agente de código pelo MCP.</p>
+          <ul>
+            <li>Preview ao vivo de cada bloco e página</li>
+            <li>Registry compatível com o CLI do shadcn</li>
+            <li>MCP para Claude, Cursor, Codex, Windsurf e Copilot</li>
+          </ul>
+          <div class="tags"><span class="tag mono">shadcn/ui</span><span class="tag mono">componentes</span><span class="tag mono">MCP</span></div>
+          <div class="links">
+            <a class="btn go" href="https://ui.codehall.io">Abrir →</a>
+          </div>
         </div>
+        <div class="case"><div class="glass tilt"><div class="screen">
+          <div class="bar"><b></b><b></b><b></b><span class="mono">ui.codehall.io</span></div>
+          <div class="ui-grid" aria-hidden="true">
+            <div class="blk" style="grid-column:span 4;--d:.1s"><div class="avatar"></div><div class="ln" style="left:52px;top:15px;width:40%"></div><div class="ln" style="left:52px;top:29px;width:25%;opacity:.6"></div></div>
+            <div class="blk" style="grid-column:span 2;--d:.5s"><div class="ubtn a">Deploy</div></div>
+            <div class="blk" style="grid-column:span 3;grid-row:span 2;--d:.9s"><div class="bars"><i style="--h:60%;--d:0s"></i><i style="--h:85%;--d:.2s"></i><i style="--h:45%;--d:.4s"></i><i style="--h:95%;--d:.6s"></i><i style="--h:70%;--d:.8s"></i><i style="--h:55%;--d:1s"></i></div></div>
+            <div class="blk" style="grid-column:span 3;--d:1.3s"><div class="ln" style="top:22px;width:45%"></div><div class="tgl" data-t></div></div>
+            <div class="blk" style="grid-column:span 3;--d:1.7s"><div class="ln" style="top:22px;width:38%"></div><div class="tgl on" data-t></div></div>
+            <div class="blk" style="grid-column:span 2;--d:2.1s"><div class="ubtn b">Cancelar</div></div>
+            <div class="blk" style="grid-column:span 4;--d:2.5s"><div class="mcp mono"><span>claude</span><span>cursor</span><span>codex</span><span>windsurf</span><span>copilot</span></div></div>
+          </div>
+          <div class="reflect"></div>
+        </div></div></div>
       </article>
     </div>
   </section>
 
-  <section class="shared">
+  <section class="shared" id="plataforma">
     <div class="wrap">
-      <div class="eyebrow mono">o mesmo em todos</div>
-      <h3>Um jeito só de integrar.</h3>
+      <div class="rv">
+        <div class="eyebrow mono">o mesmo em todas as APIs</div>
+        <h2>Um jeito só de integrar.</h2>
+      </div>
       <div class="feats">
-        <div class="feat"><b>API key por integração</b><span>Bearer token, guardado só como hash. Gere e revogue no painel.</span></div>
-        <div class="feat"><b>Créditos simples</b><span>Saldo por conta, livro-razão de cada débito. Sem assinatura.</span></div>
-        <div class="feat"><b>Auditoria</b><span>Cada requisição com rota, parâmetros, status, créditos e IP.</span></div>
-        <div class="feat"><b>Documentação</b><span>Exemplos em curl, Python e Node; erros com código e request id.</span></div>
+        <div class="feat rv"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg></div><b>API key por integração</b><span>Bearer token, guardado só como hash. Gere e revogue no painel.</span></div>
+        <div class="feat rv" style="transition-delay:.08s"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82"/></svg></div><b>Créditos simples</b><span>Saldo por conta, livro-razão de cada débito. Sem assinatura.</span></div>
+        <div class="feat rv" style="transition-delay:.16s"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5M15 8h-5M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg></div><b>Auditoria</b><span>Cada requisição com rota, parâmetros, status, créditos e IP.</span></div>
+        <div class="feat rv" style="transition-delay:.24s"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></div><b>Documentação</b><span>Exemplos em curl, Python e Node; OpenAPI; erros com código e request id.</span></div>
       </div>
     </div>
   </section>
@@ -174,21 +456,236 @@
 <footer>
   <div class="wrap">
     <span>codehall · apps</span>
-    <span class="mono">email-checker · cnpj · fipe</span>
+    <span class="mono">email-checker · cnpj · fipe · ui</span>
   </div>
 </footer>
 
 <script>
-  // Status ao vivo: pede só o cabeçalho de cada site (no-cors). Resposta opaca = no ar; erro de rede = fora.
-  document.querySelectorAll('.card[data-url]').forEach(function (card) {
-    var st = card.querySelector('.status'), lbl = card.querySelector('.lbl');
-    var ctrl = new AbortController();
-    var t = setTimeout(function () { ctrl.abort(); }, 8000);
-    fetch(card.dataset.url + '/?ping=' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal })
-      .then(function () { st.classList.add('on'); lbl.textContent = 'no ar'; })
-      .catch(function () { st.classList.add('off'); lbl.textContent = 'fora do ar'; })
-      .finally(function () { clearTimeout(t); });
+(function () {
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = window.matchMedia('(pointer: fine)').matches;
+  var nf = new Intl.NumberFormat('pt-BR');
+
+  function whenVisible(el, on, off) {
+    new IntersectionObserver(function (es) { if (es[0].isIntersecting) on(); else if (off) off(); }, { threshold: 0.2 }).observe(el);
+  }
+
+  // reveal
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
+
+  // texto que decodifica
+  (function () {
+    var el = document.getElementById('scr'); if (!el || reduced) return;
+    var txt = el.textContent, G = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#%&*', f = 0;
+    setTimeout(function () {
+      var id = setInterval(function () {
+        var r = f / 2.2;
+        el.textContent = txt.split('').map(function (c, i) { return i < r || c === ' ' ? c : G[(Math.random() * G.length) | 0]; }).join('');
+        f++; if (r >= txt.length) clearInterval(id);
+      }, 30);
+    }, 400);
+  })();
+
+  // ticker
+  (function () {
+    var items = [['MX Check', '#e4f222'], ['SMTP + catch-all', '#e4f222'], ['CNPJ Data', '#7ea6ff'], ['74 mi estabelecimentos', '#7ea6ff'],
+      ['sanções CGU + dívida ativa', '#7ea6ff'], ['FIPE Data', '#f5b544'], ['histórico mês a mês', '#f5b544'], ['UI Catalog', '#a78bfa'],
+      ['registry shadcn', '#a78bfa'], ['MCP para agentes', '#a78bfa'], ['auditoria de cada consulta', '#d0d6e0']];
+    var h = items.map(function (x) { return '<span style="--c:' + x[1] + '"><i></i>' + x[0] + '</span>'; }).join('');
+    document.getElementById('tk').innerHTML = h + h;
+  })();
+
+  // spotlight + tilt
+  if (fine && !reduced) {
+    var x = 0, y = 0, raf = 0;
+    var apply = function () {
+      raf = 0;
+      document.querySelectorAll('.screen, .feat').forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', (x - r.left) + 'px'); el.style.setProperty('--my', (y - r.top) + 'px');
+      });
+      document.querySelectorAll('.tilt').forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (x < r.left || x > r.right || y < r.top || y > r.bottom) { el.style.transform = ''; return; }
+        var px = (x - r.left) / r.width - .5, py = (y - r.top) / r.height - .5;
+        el.style.transform = 'rotateX(' + (-py * 8).toFixed(2) + 'deg) rotateY(' + (px * 8).toFixed(2) + 'deg) translateZ(10px)';
+      });
+    };
+    window.addEventListener('pointermove', function (e) { x = e.clientX; y = e.clientY; if (!raf) raf = requestAnimationFrame(apply); }, { passive: true });
+  }
+
+  // filtros
+  document.querySelectorAll('.chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c === b); });
+      var f = b.dataset.f;
+      document.querySelectorAll('.exhibit').forEach(function (ex) { ex.classList.toggle('dim', f !== 'all' && ex.dataset.cat !== f); });
+    });
   });
+
+  // status ao vivo: resposta opaca = no ar; erro de rede = fora
+  var up = 0, done = 0, cards = document.querySelectorAll('.exhibit[data-url]');
+  cards.forEach(function (card) {
+    var st = card.querySelector('.status'), lbl = card.querySelector('.lbl');
+    var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 8000);
+    fetch(card.dataset.url + '/?ping=' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal })
+      .then(function () { st.classList.add('on'); lbl.textContent = 'no ar'; up++; })
+      .catch(function () { st.classList.add('off'); lbl.textContent = 'fora do ar'; })
+      .finally(function () { clearTimeout(t); done++; if (done === cards.length) document.getElementById('count').textContent = up + ' de ' + cards.length + ' no ar'; });
+  });
+
+  // hero: túnel de estrelas
+  (function () {
+    var c = document.getElementById('warp'), ctx = c.getContext('2d'), W = 0, H = 0, stars = [], mx = 0, my = 0, tx = 0, ty = 0, run = true;
+    var COLORS = ['228,242,34', '126,166,255', '245,181,68', '167,139,250', '255,255,255', '255,255,255', '255,255,255'];
+    function mk(z) { return { x: (Math.random() - .5) * 2, y: (Math.random() - .5) * 2, z: z, c: COLORS[(Math.random() * COLORS.length) | 0], pz: z }; }
+    function size() {
+      var dpr = Math.min(devicePixelRatio || 1, 2), r = c.getBoundingClientRect();
+      W = r.width; H = r.height; c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(Math.min(520, W * H / 2600));
+      stars = []; for (var i = 0; i < n; i++) stars.push(mk(Math.random() * .98 + .02));
+    }
+    size(); new ResizeObserver(size).observe(c);
+    window.addEventListener('pointermove', function (e) { tx = (e.clientX / innerWidth - .5); ty = (e.clientY / innerHeight - .5); }, { passive: true });
+    whenVisible(c, function () { run = true; }, function () { run = false; });
+    var last = performance.now();
+    function step(dt) {
+      mx += (tx - mx) * .04; my += (ty - my) * .04;
+      ctx.fillStyle = 'rgba(6,7,8,0.3)'; ctx.fillRect(0, 0, W, H);
+      var cx = W / 2 - mx * W * .12, cy = H * .46 - my * H * .12, k = Math.max(W, H) * .25, sp = dt * 0.00022;
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i]; s.pz = s.z; s.z -= sp;
+        if (s.z <= 0.02) { stars[i] = mk(1); continue; }
+        var x = cx + s.x / s.z * k, y = cy + s.y / s.z * k, px = cx + s.x / s.pz * k, py = cy + s.y / s.pz * k;
+        if (x < -50 || x > W + 50 || y < -50 || y > H + 50) { stars[i] = mk(1); continue; }
+        var a = Math.min(1, (1 - s.z) * 1.4);
+        ctx.strokeStyle = 'rgba(' + s.c + ',' + a.toFixed(3) + ')';
+        ctx.lineWidth = Math.max(.5, (1 - s.z) * 2.4);
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x + .3, y + .3); ctx.stroke();
+      }
+    }
+    if (reduced) { for (var i = 0; i < 30; i++) step(16); return; }
+    (function frame(t) {
+      requestAnimationFrame(frame);
+      var dt = Math.min(50, t - last); last = t;
+      if (run && !document.hidden) step(dt);
+    })(last);
+  })();
+
+  // vitrine 01: e-mails sendo validados
+  (function () {
+    var box = document.getElementById('pv-mail');
+    var DATA = [['ana.souza@empresa.com.br', 'ok', 'entregável'], ['contato@gmial.com', 'bad', 'domínio sem MX'], ['joao@mailinator.com', 'bad', 'descartável'],
+      ['financeiro@lojaxyz.com.br', 'warn', 'catch-all'], ['pedro.lima@codehall.io', 'ok', 'entregável'], ['vendas@acme.com', 'ok', 'entregável'],
+      ['nao-existe@empresa.com.br', 'bad', 'caixa inexistente'], ['ola@startup.dev', 'ok', 'entregável']];
+    var i = 0, timer = null;
+    function render() {
+      box.innerHTML = '';
+      for (var k = 0; k < 6; k++) (function (d, n) {
+        var row = document.createElement('div'); row.className = 'mail-row';
+        row.innerHTML = '<span class="addr"></span><span class="res">verificando…</span>';
+        row.firstChild.textContent = d[0];
+        box.appendChild(row);
+        setTimeout(function () { row.classList.add('in'); }, reduced ? 0 : n * 260);
+        setTimeout(function () { var r = row.lastChild; r.className = 'res ' + d[1]; r.textContent = d[2]; }, reduced ? 0 : n * 260 + 700);
+      })(DATA[(i + k) % DATA.length], k);
+      i = (i + 3) % DATA.length;
+    }
+    render();
+    if (reduced) return;
+    whenVisible(box, function () { if (!timer) timer = setInterval(render, 4200); }, function () { clearInterval(timer); timer = null; });
+  })();
+
+  // vitrine 02: rede societária
+  (function () {
+    var c = document.getElementById('pv-graph'), ctx = c.getContext('2d'), W = 0, H = 0, nodes = [], run = false, counted = false;
+    function size() {
+      var dpr = Math.min(devicePixelRatio || 1, 2), r = c.getBoundingClientRect();
+      W = r.width; H = r.height; c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      nodes = []; for (var i = 0; i < 46; i++) nodes.push({ x: Math.random() * W, y: Math.random() * (H - 70), vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3, hub: i < 5, flag: i % 11 === 3 });
+    }
+    size(); new ResizeObserver(size).observe(c);
+    function count(el, to, ms) {
+      var t0 = performance.now();
+      (function tick(t) { var p = Math.max(0, Math.min(1, (t - t0) / ms)); el.textContent = nf.format(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); })(t0);
+    }
+    var pulses = [], spawn = 0, last = performance.now();
+    function step(dt) {
+      ctx.clearRect(0, 0, W, H);
+      var near = [];
+      nodes.forEach(function (n) { n.x += n.vx; n.y += n.vy; if (n.x < 0 || n.x > W) n.vx *= -1; if (n.y < 0 || n.y > H - 60) n.vy *= -1; });
+      for (var i = 0; i < nodes.length; i++) for (var j = i + 1; j < nodes.length; j++) {
+        var a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < 110) { ctx.strokeStyle = 'rgba(126,166,255,' + ((1 - d / 110) * .4).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); near.push([i, j]); }
+      }
+      spawn -= dt; if (spawn < 0 && near.length) { var p = near[(Math.random() * near.length) | 0]; pulses.push({ a: p[0], b: p[1], t: 0 }); spawn = 90; }
+      pulses = pulses.filter(function (p) { return (p.t += dt) < 900; });
+      pulses.forEach(function (p) {
+        var a = nodes[p.a], b = nodes[p.b]; if (!a || !b) return;
+        var q = p.t / 900, x = a.x + (b.x - a.x) * q, y = a.y + (b.y - a.y) * q;
+        var g = ctx.createRadialGradient(x, y, 0, x, y, 8); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(126,166,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill();
+      });
+      nodes.forEach(function (n) {
+        var col = n.flag ? '235,87,87' : '126,166,255';
+        if (n.hub || n.flag) { var g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, 14); g.addColorStop(0, 'rgba(' + col + ',.55)'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, 14, 0, 7); ctx.fill(); }
+        ctx.fillStyle = n.hub ? '#fff' : 'rgba(' + col + ',.9)'; ctx.beginPath(); ctx.arc(n.x, n.y, n.hub ? 2.6 : 1.7, 0, 7); ctx.fill();
+      });
+    }
+    whenVisible(c, function () {
+      run = true;
+      if (!counted) { counted = true; count(document.getElementById('pv-cnpj-n'), 74373417, reduced ? 1 : 1800); count(document.getElementById('pv-cnpj-s'), 11851, reduced ? 1 : 1800); }
+      if (reduced) step(16);
+    }, function () { run = false; });
+    if (reduced) return;
+    (function frame(t) {
+      requestAnimationFrame(frame);
+      var dt = Math.min(50, t - last); last = t;
+      if (run && !document.hidden) step(dt);
+    })(last);
+  })();
+
+  // vitrine 03: gráfico FIPE se desenhando (série ilustrativa)
+  (function () {
+    var box = document.getElementById('pv-chart');
+    var V = [
+      ['CHEVROLET · 2022 · Flex', 'Onix Hatch LT 1.0', [74210, 73890, 73420, 72980, 72560, 72110, 71640]],
+      ['HONDA · 2023 · Flex', 'CG 160 FAN Flex', [16840, 16910, 16760, 16620, 16700, 16520, 16590]],
+      ['MERCEDES-BENZ · 2020 · Diesel', 'Accelo 1016 2p', [218400, 216900, 215300, 213800, 212100, 210900, 209300]]
+    ];
+    var tabs = box.querySelectorAll('.tabs span'), idx = 0, timer = null;
+    function show() {
+      var v = V[idx], s = v[2], min = Math.min.apply(null, s), max = Math.max.apply(null, s), pad = (max - min) * .25 || 1;
+      var pts = s.map(function (val, i) { return [i * (400 / (s.length - 1)), 150 - ((val - min + pad) / (max - min + 2 * pad)) * 130]; });
+      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+      document.getElementById('pv-line').setAttribute('d', d);
+      document.getElementById('pv-area').setAttribute('d', d + ' L400 170 L0 170 Z');
+      document.getElementById('pv-model').textContent = v[0];
+      document.getElementById('pv-name').textContent = v[1];
+      var varp = (s[s.length - 1] / s[0] - 1) * 100;
+      document.getElementById('pv-var').textContent = (varp > 0 ? '+' : '') + varp.toFixed(1).replace('.', ',') + '% em 7 meses';
+      tabs.forEach(function (t, i) { t.classList.toggle('on', i === idx); });
+      box.classList.remove('play'); void box.offsetWidth; box.classList.add('play');
+      var el = document.getElementById('pv-price'), to = s[s.length - 1], t0 = performance.now();
+      (function tick(t) { var p = reduced ? 1 : Math.max(0, Math.min(1, (t - t0) / 1600)); el.textContent = 'R$ ' + nf.format(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); })(t0);
+    }
+    show();
+    whenVisible(box, function () {
+      if (timer || reduced) return;
+      show(); timer = setInterval(function () { idx = (idx + 1) % V.length; show(); }, 4500);
+    }, function () { clearInterval(timer); timer = null; });
+  })();
+
+  // vitrine 04: toggles do UI Catalog
+  (function () {
+    if (reduced) return;
+    var tg = document.querySelectorAll('[data-t]');
+    setInterval(function () { tg.forEach(function (t, i) { setTimeout(function () { t.classList.toggle('on'); }, i * 350); }); }, 2200);
+  })();
+})();
 </script>
 </body>
 </html>

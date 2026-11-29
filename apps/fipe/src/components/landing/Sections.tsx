@@ -188,7 +188,7 @@ function CountUp({ to, duration = 1400 }: { to: number; duration?: number }) {
     const t0 = performance.now();
     let raf = 0;
     const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / duration);
+      const p = Math.max(0, Math.min(1, (t - t0) / duration));
       setVal(Math.round(to * (1 - Math.pow(1 - p, 3))));
       if (p < 1) raf = requestAnimationFrame(tick);
     };
@@ -203,8 +203,8 @@ export function BaseNumbers({ items, note }: { items: [string, number, string][]
     <div>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-graphite bg-graphite lg:grid-cols-4">
         {items.map(([label, n, sub]) => (
-          <div key={label} className="bg-carbon p-6">
-            <div className="display text-[30px] sm:text-[36px]">
+          <div key={label} className="fx-spot bg-carbon p-7">
+            <div className="display fx-num text-[32px] sm:text-[42px]">
               <CountUp to={n} />
             </div>
             <div className="mt-1 text-[13px] text-mist" style={{ fontWeight: 510 }}>
@@ -266,7 +266,7 @@ export function ApiShowcase() {
   const [copied, copy] = useCopy();
   return (
     <Reveal delay={120}>
-      <div className="card overflow-hidden" style={{ boxShadow: 'var(--shadow-xl)' }}>
+      <div className="card fx-spot fx-tilt overflow-hidden" data-tilt="3" style={{ boxShadow: '0 30px 100px -30px rgb(var(--accent-rgb) / 0.3)' }}>
         <div className="flex items-center justify-between border-b border-graphite px-2">
           <div className="flex">
             {Object.keys(SNIPPETS).map((k) => (
@@ -310,7 +310,7 @@ const LOG: [string, string, string, number, number, string][] = [
 export function AuditLog() {
   return (
     <Reveal>
-      <div className="card overflow-hidden" style={{ boxShadow: 'var(--shadow-xl)' }}>
+      <div className="card fx-spot fx-tilt overflow-hidden" data-tilt="3" style={{ boxShadow: '0 30px 100px -30px rgb(var(--accent-rgb) / 0.3)' }}>
         <div className="mono flex items-center justify-between border-b border-graphite px-4 py-2.5 text-[11px] uppercase tracking-wider text-ash">
           <span>api_requests</span>
           <span>créditos</span>
@@ -340,7 +340,7 @@ export function AuditLog() {
 export function Faq({ items }: { items: [string, React.ReactNode][] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <div className="divide-y divide-graphite rounded-xl border border-graphite">
+    <div className="fx-spot divide-y divide-graphite rounded-xl border border-graphite bg-carbon/40">
       {items.map(([q, a], i) => (
         <div key={q}>
           <button
