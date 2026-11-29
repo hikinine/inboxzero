@@ -1,56 +1,28 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { useState } from 'react';
+import { Boxes, Check, Copy, Gauge, History, Layers, Plus, ScrollText, Search } from 'lucide-react';
+import { useInView, useSteps } from './Fx';
 
-// ---------- util ----------------------------------------------------------------
+const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
-function useInView<T extends HTMLElement>(threshold = 0.25): [React.RefObject<T | null>, boolean] {
-  const ref = useRef<T>(null);
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setInView(true);
-          io.disconnect();
-        }
-      },
-      { threshold },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [threshold]);
-  return [ref, inView];
-}
+// ---------- Moldura de janela dos mocks ----------------------------------------
 
-export function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
-  const [ref, inView] = useInView<HTMLDivElement>(0.15);
+function WindowBar({ url }: { url: string }) {
   return (
-    <div ref={ref} className={`ec-reveal ${inView ? 'ec-in' : ''} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
-      {children}
+    <div className="flex h-10 items-center gap-3 border-b border-white/[0.06] px-3.5">
+      <span className="lp-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="mono mx-auto truncate rounded-md bg-white/[0.04] px-3 py-1 text-[11px] text-ash">{url}</span>
+      <span className="w-[39px] shrink-0" />
     </div>
   );
 }
 
-function useCopy(): [boolean, (s: string) => void] {
-  const [done, setDone] = useState(false);
-  return [
-    done,
-    (s) => {
-      navigator.clipboard?.writeText(s).catch(() => {});
-      setDone(true);
-      setTimeout(() => setDone(false), 1400);
-    },
-  ];
-}
-
-const nf = new Intl.NumberFormat('pt-BR');
-const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-
-// ---------- Hero: consulta animada com histórico real ---------------------------
+// ---------- Hero: histórico de preço de um veículo ------------------------------
 
 export type HeroVehicle = {
   tipo: string;
@@ -60,117 +32,226 @@ export type HeroVehicle = {
   modelo: string;
   combustivel: string;
   serie: { mes: string; valor: number }[];
+  /** true quando a base não respondeu e o mock usa uma série ilustrativa */
+  exemplo?: boolean;
 };
 
-function Sparkline({ serie, progress }: { serie: { mes: string; valor: number }[]; progress: number }) {
-  const w = 520;
-  const h = 150;
-  const pad = 8;
+/** Série ilustrativa, usada só se a base estiver fora do ar na hora do render. */
+const SAMPLE_VEHICLE: HeroVehicle = {
+  tipo: 'carros',
+  codigo_fipe: '004517-9',
+  ano: 2022,
+  marca: 'GM - Chevrolet',
+  modelo: 'ONIX HATCH LT 1.0 12V Flex 5p Mec.',
+  combustivel: 'Flex',
+  exemplo: true,
+  serie: [64310, 64120, 63890, 63540, 63410, 62980, 62750, 62390, 61940, 61700, 61350, 61082].map((valor, i) => ({
+    mes: ['dez/2025', 'jan/2026', 'fev/2026', 'mar/2026', 'abr/2026', 'mai/2026', 'jun/2026', 'jul/2026', 'ago/2026', 'set/2026', 'out/2026', 'nov/2026'][i],
+    valor,
+  })),
+};
+
+const TIPO: Record<string, string> = { carros: 'Carro', motos: 'Moto', caminhoes: 'Caminhão' };
+
+const SIDEBAR = [
+  [Gauge, 'Consulta'],
+  [History, 'Histórico'],
+  [Search, 'Busca'],
+  [Boxes, 'Lote'],
+  [Layers, 'Catálogo'],
+  [ScrollText, 'Auditoria'],
+] as const;
+
+const pct = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1).replace('.', ',')}%`;
+
+function PriceChart({ serie }: { serie: { mes: string; valor: number }[] }) {
   const vals = serie.map((s) => s.valor);
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   const span = max - min || 1;
-  const pts = serie.map((s, i) => [pad + (i * (w - 2 * pad)) / Math.max(1, serie.length - 1), h - pad - ((s.valor - min) / span) * (h - 2 * pad)]);
-  const shown = pts.slice(0, Math.max(1, Math.round(progress * pts.length)));
-  const d = shown.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const last = shown[shown.length - 1];
+  // viewBox 100x100 esticado; o traço não escala (vector-effect) e o ponto final é HTML.
+  const pts = serie.map((s, i) => [(i * 100) / Math.max(1, serie.length - 1), 90 - ((s.valor - min) / span) * 78] as const);
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+  const last = pts[pts.length - 1];
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-36 w-full" role="img" aria-label="Histórico de preço">
-      {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1={pad} x2={w - pad} y1={h * f} y2={h * f} stroke="var(--color-graphite)" strokeDasharray="3 5" />
-      ))}
-      <path d={d} fill="none" stroke="var(--color-acid-lime)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
-      {last && <circle cx={last[0]} cy={last[1]} r="4.5" fill="var(--color-acid-lime)" />}
-    </svg>
+    <div className="relative h-36 sm:h-44">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" role="img" aria-label="Histórico de preço">
+        <defs>
+          <linearGradient id="lp-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="rgb(var(--accent-rgb))" stopOpacity="0.16" />
+            <stop offset="1" stopColor="rgb(var(--accent-rgb))" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[12, 51, 90].map((y) => (
+          <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="rgba(255,255,255,0.06)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        ))}
+        <path d={`${line} L100,100 L0,100 Z`} fill="url(#lp-area)" className="lp-fade-in" style={{ '--d': '700ms' } as React.CSSProperties} />
+        <path
+          d={line}
+          pathLength={1}
+          fill="none"
+          stroke="rgb(var(--accent-rgb))"
+          strokeWidth="1.75"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          className="lp-draw"
+        />
+      </svg>
+      {last && <span className="lp-chart-dot lp-fade-in" style={{ left: `${last[0]}%`, top: `${last[1]}%`, '--d': '1400ms' } as React.CSSProperties} />}
+    </div>
   );
 }
 
-export function HeroConsole({ vehicles }: { vehicles: HeroVehicle[] }) {
+export function HeroMock({ vehicles: fetched }: { vehicles: HeroVehicle[] }) {
+  const vehicles = fetched.length > 0 ? fetched : [SAMPLE_VEHICLE];
   const [idx, setIdx] = useState(0);
-  const [step, setStep] = useState(0); // 0..N: digitando; depois: gráfico crescendo
-  const v = vehicles[idx];
+  const v = vehicles[idx] ?? vehicles[0];
+  const months = v.serie
+    .map((s, i) => ({ ...s, delta: i > 0 && v.serie[i - 1].valor ? ((s.valor - v.serie[i - 1].valor) / v.serie[i - 1].valor) * 100 : null }))
+    .slice(-6)
+    .reverse();
+  // passos: 3 trechos da URL digitados, 1 para a resposta, 1 por linha da tabela
+  const TYPED = 3;
+  const step = useSteps(TYPED + 1 + months.length, 320, {
+    key: idx,
+    hold: 16,
+    onDone: () => setIdx((x) => (x + 1) % vehicles.length),
+  });
+  const ran = step > TYPED;
+  const rows = ran ? step - TYPED - 1 : 0;
 
-  useEffect(() => {
-    if (!v) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setStep(99);
-      return;
-    }
-    setStep(0);
-    let s = 0;
-    const id = setInterval(() => {
-      s += 1;
-      setStep(s);
-      if (s >= 26) {
-        clearInterval(id);
-        setIdx((x) => (x + 1) % vehicles.length);
-      }
-    }, 260);
-    return () => clearInterval(id);
-  }, [idx, v, vehicles.length]);
-
-  if (!v) return null;
-  const typed = Math.min(step, 3);
-  const progress = Math.min(1, Math.max(0, (step - 3) / 6));
   const first = v.serie[0]?.valor ?? 0;
   const lastV = v.serie[v.serie.length - 1]?.valor ?? 0;
   const varPct = first ? ((lastV - first) / first) * 100 : 0;
 
   return (
-    <div className="card mx-auto max-w-4xl overflow-hidden text-left" style={{ boxShadow: 'var(--shadow-xl)' }}>
-      <div className="flex items-center gap-2 border-b border-graphite px-4 py-2.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-smoke" />
-        <span className="h-2.5 w-2.5 rounded-full bg-smoke" />
-        <span className="h-2.5 w-2.5 rounded-full bg-smoke" />
-        <div className="ml-3 flex gap-1">
-          {vehicles.map((x, i) => (
-            <span key={x.codigo_fipe} className={`mono rounded px-2 py-0.5 text-[11px] ${i === idx ? 'bg-white/10 text-mist' : 'text-ash'}`}>
-              {x.tipo}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="mono whitespace-pre border-b border-graphite p-4 text-[12.5px] leading-relaxed lg:border-b-0 lg:border-r">
-          <div className="text-ash">$ curl fipe.codehall.io/api/v1/precos/ \</div>
-          <div>
-            {'    '}
-            <span className="text-brand">{v.codigo_fipe}</span>/historico \
+    <div className="lp-window text-left">
+      <WindowBar url="fipe.codehall.io/dashboard/consulta" />
+      <div className="grid md:grid-cols-[200px_minmax(0,1fr)]">
+        <aside className="hidden flex-col border-r border-white/[0.06] p-3 md:flex">
+          <div className="space-y-0.5">
+            {SIDEBAR.map(([Icon, label], i) => (
+              <div key={label} className="lp-side-item" data-on={i === 1}>
+                <Icon size={15} strokeWidth={1.5} />
+                {label}
+              </div>
+            ))}
           </div>
-          {typed >= 2 && (
-            <div className="ec-line ec-in">
-              {'    '}-d <span className="text-brand">ano_modelo</span>=<span className="text-mist">{v.ano}</span> \
+          <div className="mt-auto rounded-lg border border-white/[0.06] p-3">
+            <div className="text-[11px] text-ash">Saldo</div>
+            <div className="mono mt-0.5 text-[13px] text-mist">4.812 créditos</div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+              <div className="h-full w-[62%] rounded-full bg-white/30" />
             </div>
-          )}
-          {typed >= 3 && <div className="ec-line ec-in text-ash">{'    '}-H &quot;Authorization: Bearer fipe_…&quot;</div>}
-          {step < 3 && <span className="ec-caret" />}
-          {step >= 4 && (
-            <div className="mt-3 text-fog">
-              <span className="text-pulse">200 OK</span> · {v.serie.length} meses
-              <div className="text-ash">X-Credits-Used: 1</div>
+          </div>
+        </aside>
+
+        <div className="min-w-0 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="hidden items-center gap-2 text-[14px] text-white sm:flex" style={{ fontWeight: 510 }}>
+              Histórico
+              {v.exemplo && <span className="rounded border border-white/[0.08] px-1.5 py-0.5 text-[10.5px] font-normal text-ash">dados de exemplo</span>}
             </div>
-          )}
-        </div>
-        <div className="p-5">
-          <div className="text-[12px] text-ash">
-            {v.marca} · {v.ano} · {v.combustivel}
+            <div className="-mx-1 flex gap-0.5 overflow-x-auto px-1" role="tablist" aria-label="Veículos de exemplo">
+              {vehicles.map((x, i) => (
+                <button key={x.codigo_fipe} type="button" role="tab" aria-selected={i === idx} onClick={() => setIdx(i)} className="lp-tab">
+                  {TIPO[x.tipo] ?? x.tipo}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="mt-0.5 truncate text-[15px] text-white" style={{ fontWeight: 510 }}>
-            {v.modelo}
-          </div>
-          <div className="mt-3 flex items-baseline gap-3">
-            <span className="display text-[34px]">{step >= 4 ? brl.format(lastV) : '—'}</span>
-            {step >= 9 && (
-              <span className={`mono text-[13px] ${varPct < 0 ? 'text-coral' : 'text-pulse'}`}>
-                {varPct > 0 ? '+' : ''}
-                {varPct.toFixed(1).replace('.', ',')}% em {v.serie.length} meses
+
+          <div className="mono lp-req mt-4 min-h-[64px] sm:min-h-[42px]">
+            <span className="lp-method">GET</span>
+            /v1/precos/
+            {step >= 1 && (
+              <span key={`${idx}-a`} className="lp-tok">
+                <b>{v.codigo_fipe}</b>
               </span>
             )}
+            {step >= 2 && (
+              <span key={`${idx}-b`} className="lp-tok">
+                /historico
+              </span>
+            )}
+            {step >= 3 && (
+              <span key={`${idx}-c`} className="lp-tok">
+                <span className="text-ash">?</span>
+                <b>ano_modelo</b>={v.ano}
+              </span>
+            )}
+            {!ran && <span className="lp-caret" aria-hidden="true" />}
           </div>
-          <div className="mt-2">{step >= 4 ? <Sparkline serie={v.serie} progress={progress} /> : <div className="h-36" />}</div>
-          <div className="mono flex justify-between text-[10.5px] text-ash">
-            <span>{v.serie[0]?.mes}</span>
-            <span>{v.serie[v.serie.length - 1]?.mes}</span>
+
+          <div className="mono mt-3 flex h-5 items-center gap-x-4 overflow-hidden whitespace-nowrap text-[11.5px] text-ash">
+            {ran ? (
+              <>
+                <span className="flex items-center gap-1.5 text-mist">
+                  <span className="lp-status-dot" />
+                  200 OK
+                </span>
+                <span>
+                  <span className="text-mist">{v.serie.length}</span> meses
+                </span>
+                <span className="hidden sm:inline">X-Credits-Used: 1</span>
+              </>
+            ) : (
+              <span>consultando…</span>
+            )}
+          </div>
+
+          <div className="mt-4 grid gap-x-8 gap-y-6 border-t border-white/[0.06] pt-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <div className="min-w-0">
+              <div className="text-[12px] text-ash">
+                {v.marca} · {v.ano} · {v.combustivel}
+              </div>
+              <div className="mt-0.5 truncate text-[14px] text-mist" style={{ fontWeight: 510 }}>
+                {v.modelo}
+              </div>
+              <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-[30px] tabular-nums tracking-[-0.03em] text-white sm:text-[34px]" style={{ fontWeight: 510 }}>
+                  {ran ? brl.format(lastV) : 'R$ —'}
+                </span>
+                {ran && (
+                  <span key={idx} className={`mono lp-fade-in text-[12px] ${varPct < 0 ? 'text-coral' : 'text-pulse'}`}>
+                    {pct(varPct)} em {v.serie.length} meses
+                  </span>
+                )}
+              </div>
+              <div className="mt-3">{ran ? <PriceChart key={idx} serie={v.serie} /> : <div className="h-36 sm:h-44" />}</div>
+              <div className="mono mt-2 flex justify-between text-[10.5px] text-ash">
+                <span>{v.serie[0]?.mes}</span>
+                <span>{v.serie[v.serie.length - 1]?.mes}</span>
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_52px] gap-x-3 pb-2 text-[11px] text-ash">
+                <span>Mês</span>
+                <span className="text-right">Valor</span>
+                <span className="text-right">Var.</span>
+              </div>
+              {months.map((m, i) => (
+                <div
+                  key={`${idx}-${m.mes}`}
+                  data-on={i < rows}
+                  className="lp-row mono grid grid-cols-[minmax(0,1fr)_auto_52px] gap-x-3 border-t border-white/[0.05] py-2 text-[12px]"
+                >
+                  <span className="truncate text-fog">{m.mes}</span>
+                  <span className="text-right tabular-nums text-mist">{brl.format(m.valor)}</span>
+                  <span className={`text-right tabular-nums ${m.delta == null || Math.abs(m.delta) < 0.05 ? 'text-ash' : m.delta < 0 ? 'text-coral' : 'text-pulse'}`}>
+                    {m.delta == null ? '—' : pct(m.delta)}
+                  </span>
+                </div>
+              ))}
+              {[70, 52].map((w) => (
+                <div key={w} className="flex items-center justify-between border-t border-white/[0.05] py-3.5" aria-hidden="true">
+                  <div className="lp-skel" style={{ width: `${w}%` }} />
+                  <div className="lp-skel w-8" />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -178,48 +259,7 @@ export function HeroConsole({ vehicles }: { vehicles: HeroVehicle[] }) {
   );
 }
 
-// ---------- Números da base ----------------------------------------------------
-
-function CountUp({ to, duration = 1400 }: { to: number; duration?: number }) {
-  const [ref, inView] = useInView<HTMLSpanElement>(0.4);
-  const [val, setVal] = useState(0);
-  useEffect(() => {
-    if (!inView) return;
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.max(0, Math.min(1, (t - t0) / duration));
-      setVal(Math.round(to * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, to, duration]);
-  return <span ref={ref}>{nf.format(val)}</span>;
-}
-
-export function BaseNumbers({ items, note }: { items: [string, number, string][]; note: string }) {
-  return (
-    <div>
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-graphite bg-graphite lg:grid-cols-4">
-        {items.map(([label, n, sub]) => (
-          <div key={label} className="fx-spot bg-carbon p-7">
-            <div className="display fx-num text-[32px] sm:text-[42px]">
-              <CountUp to={n} />
-            </div>
-            <div className="mt-1 text-[13px] text-mist" style={{ fontWeight: 510 }}>
-              {label}
-            </div>
-            <div className="mt-0.5 text-[12px] text-ash">{sub}</div>
-          </div>
-        ))}
-      </div>
-      <p className="mono mt-3 text-[11.5px] text-ash">{note}</p>
-    </div>
-  );
-}
-
-// ---------- API showcase -------------------------------------------------------
+// ---------- API: abas de código + resposta -------------------------------------
 
 const SNIPPETS: Record<string, string> = {
   curl: `curl "https://fipe.codehall.io/api/v1/precos/004517-9?ano_modelo=2022" \\
@@ -263,36 +303,35 @@ const RESPONSE = `{
 
 export function ApiShowcase() {
   const [tab, setTab] = useState<keyof typeof SNIPPETS>('curl');
-  const [copied, copy] = useCopy();
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText(SNIPPETS[tab]).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1400);
+  };
   return (
-    <Reveal delay={120}>
-      <div className="card fx-spot fx-tilt overflow-hidden" data-tilt="3" style={{ boxShadow: '0 30px 100px -30px rgb(var(--accent-rgb) / 0.3)' }}>
-        <div className="flex items-center justify-between border-b border-graphite px-2">
-          <div className="flex">
-            {Object.keys(SNIPPETS).map((k) => (
-              <button
-                key={k}
-                onClick={() => setTab(k as keyof typeof SNIPPETS)}
-                className={`mono px-3 py-2.5 text-[12px] transition ${tab === k ? 'text-white' : 'text-ash hover:text-fog'}`}
-                style={tab === k ? { boxShadow: 'inset 0 -1px 0 var(--color-acid-lime)' } : undefined}
-              >
-                {k}
-              </button>
-            ))}
-          </div>
-          <button onClick={() => copy(SNIPPETS[tab])} className="mr-1 rounded p-1.5 text-ash hover:bg-white/5 hover:text-mist" aria-label="Copiar">
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-          </button>
+    <div className="lp-panel min-w-0 overflow-hidden">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-2.5 py-2">
+        <div className="flex gap-0.5" role="tablist" aria-label="Linguagem">
+          {Object.keys(SNIPPETS).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="mono lp-tab">
+              {k}
+            </button>
+          ))}
         </div>
-        <pre className="mono overflow-x-auto p-4 text-[12.5px] leading-relaxed text-mist">{SNIPPETS[tab]}</pre>
-        <div className="border-t border-graphite">
-          <div className="mono flex items-center gap-2 px-4 pt-3 text-[11px] text-ash">
-            <span className="text-pulse">200</span> resposta (resumida)
-          </div>
-          <pre className="mono max-h-72 overflow-auto p-4 pt-2 text-[12px] leading-relaxed text-fog">{RESPONSE}</pre>
-        </div>
+        <button type="button" onClick={copy} className="rounded-md p-1.5 text-ash transition-colors hover:bg-white/5 hover:text-mist" aria-label="Copiar código">
+          {copied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />}
+        </button>
       </div>
-    </Reveal>
+      <pre className="mono lp-code min-h-[150px] overflow-x-auto p-4">{SNIPPETS[tab]}</pre>
+      <div className="border-t border-white/[0.06]">
+        <div className="mono flex items-center gap-2 px-4 pt-3 text-[11px] text-ash">
+          <span className="lp-status-dot" />
+          <span className="text-mist">200</span> resposta (resumida)
+        </div>
+        <pre className="mono lp-code max-h-72 overflow-auto p-4 pt-2 text-[12px] text-fog">{RESPONSE}</pre>
+      </div>
+    </div>
   );
 }
 
@@ -308,30 +347,34 @@ const LOG: [string, string, string, number, number, string][] = [
 ];
 
 export function AuditLog() {
+  const [ref, inView] = useInView<HTMLDivElement>(0.3);
   return (
-    <Reveal>
-      <div className="card fx-spot fx-tilt overflow-hidden" data-tilt="3" style={{ boxShadow: '0 30px 100px -30px rgb(var(--accent-rgb) / 0.3)' }}>
-        <div className="mono flex items-center justify-between border-b border-graphite px-4 py-2.5 text-[11px] uppercase tracking-wider text-ash">
-          <span>api_requests</span>
-          <span>créditos</span>
-        </div>
-        <div className="divide-y divide-graphite/70">
-          {LOG.map(([t, ep, p, st, cr, key]) => (
-            <div key={t + ep} className="flex items-center gap-3 px-4 py-2.5 text-[12.5px]">
-              <span className="mono w-16 shrink-0 text-ash">{t}</span>
-              <span className={`mono w-9 shrink-0 ${st >= 400 ? 'text-coral' : 'text-pulse'}`}>{st}</span>
-              <div className="min-w-0 flex-1">
-                <div className="mono truncate text-mist">{ep}</div>
-                <div className="mono truncate text-[11px] text-ash">
-                  {p} · {key}
-                </div>
-              </div>
-              <span className="mono shrink-0 text-fog">{cr ? `−${cr}` : '0'}</span>
-            </div>
-          ))}
-        </div>
+    <div ref={ref} className="lp-panel min-w-0 overflow-hidden">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5 text-[12px] text-ash">
+        <span className="mono">api_requests</span>
+        <span>créditos</span>
       </div>
-    </Reveal>
+      <div>
+        {LOG.map(([t, ep, p, st, cr, key], i) => (
+          <div
+            key={t + ep}
+            data-on={inView}
+            style={{ '--d': `${i * 90}ms` } as React.CSSProperties}
+            className="lp-row flex items-center gap-3 border-t border-white/[0.05] px-4 py-2.5 text-[12.5px] first:border-t-0"
+          >
+            <span className="mono hidden w-16 shrink-0 text-ash sm:block">{t}</span>
+            <span className={`mono w-8 shrink-0 ${st >= 400 ? 'text-coral' : 'text-fog'}`}>{st}</span>
+            <div className="min-w-0 flex-1">
+              <div className="mono truncate text-mist">{ep}</div>
+              <div className="mono truncate text-[11px] text-ash">
+                {p} · {key}
+              </div>
+            </div>
+            <span className="mono shrink-0 text-fog">{cr ? `−${cr}` : '0'}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -340,19 +383,24 @@ export function AuditLog() {
 export function Faq({ items }: { items: [string, React.ReactNode][] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <div className="fx-spot divide-y divide-graphite rounded-xl border border-graphite bg-carbon/40">
+    <div className="border-t border-white/[0.08]">
       {items.map(([q, a], i) => (
-        <div key={q}>
+        <div key={q} className="lp-faq-item" data-open={open === i}>
           <button
+            type="button"
             onClick={() => setOpen(open === i ? null : i)}
-            className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] text-mist hover:bg-white/[0.02]"
+            className="lp-faq-q flex w-full items-center justify-between gap-6 py-5 text-left text-[15px] text-mist"
             style={{ fontWeight: 510 }}
             aria-expanded={open === i}
           >
             {q}
-            <span className="mono text-ash">{open === i ? '−' : '+'}</span>
+            <Plus size={16} strokeWidth={1.5} className="lp-faq-icon" />
           </button>
-          {open === i && <div className="px-5 pb-5 text-[14px] leading-relaxed text-fog">{a}</div>}
+          <div className="lp-faq-a">
+            <div>
+              <p className="max-w-2xl pb-6 text-[14.5px] leading-relaxed text-fog">{a}</p>
+            </div>
+          </div>
         </div>
       ))}
     </div>

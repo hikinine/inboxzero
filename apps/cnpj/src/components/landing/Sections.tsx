@@ -1,60 +1,34 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { useState } from 'react';
+import { Building2, Check, Copy, Filter, KeyRound, Plus, ScrollText, ShieldCheck, Users } from 'lucide-react';
+import { useInView, useSteps } from './Fx';
 
-// ---------- util ----------------------------------------------------------------
+const nf = new Intl.NumberFormat('pt-BR');
 
-function useInView<T extends HTMLElement>(threshold = 0.25): [React.RefObject<T | null>, boolean] {
-  const ref = useRef<T>(null);
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setInView(true);
-          io.disconnect();
-        }
-      },
-      { threshold },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [threshold]);
-  return [ref, inView];
-}
+// ---------- Moldura de janela dos mocks ----------------------------------------
 
-export function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
-  const [ref, inView] = useInView<HTMLDivElement>(0.15);
+function WindowBar({ url }: { url: string }) {
   return (
-    <div ref={ref} className={`ec-reveal ${inView ? 'ec-in' : ''} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
-      {children}
+    <div className="flex h-10 items-center gap-3 border-b border-white/[0.06] px-3.5">
+      <span className="lp-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="mono mx-auto truncate rounded-md bg-white/[0.04] px-3 py-1 text-[11px] text-ash">{url}</span>
+      <span className="w-[39px] shrink-0" />
     </div>
   );
 }
 
-function useCopy(): [boolean, (s: string) => void] {
-  const [done, setDone] = useState(false);
-  return [
-    done,
-    (s) => {
-      navigator.clipboard?.writeText(s).catch(() => {});
-      setDone(true);
-      setTimeout(() => setDone(false), 1400);
-    },
-  ];
-}
-
-const nf = new Intl.NumberFormat('pt-BR');
-
-// ---------- Hero: console que monta uma lista de leads --------------------------
+// ---------- Hero: prospecção montando uma lista de leads -----------------------
 
 type Lead = { nome: string; cnpj: string; local: string; cnae: string; tel: string; email: string; abertura: string };
 
-const DEMOS: { label: string; filtros: [string, string][]; total: number; leads: Lead[] }[] = [
+const DEMOS: { tab: string; label: string; filtros: [string, string][]; total: number; leads: Lead[] }[] = [
   {
+    tab: 'Restaurantes',
     label: 'Restaurantes abertos em 2025 em Salvador, com telefone',
     filtros: [
       ['uf', 'BA'],
@@ -72,6 +46,7 @@ const DEMOS: { label: string; filtros: [string, string][]; total: number; leads:
     ],
   },
   {
+    tab: 'Software',
     label: 'Software houses LTDA em SP com capital acima de R$ 100 mil',
     filtros: [
       ['uf', 'SP'],
@@ -89,6 +64,7 @@ const DEMOS: { label: string; filtros: [string, string][]; total: number; leads:
     ],
   },
   {
+    tab: 'Odontologia',
     label: 'Clínicas odontológicas no Simples em MG',
     filtros: [
       ['uf', 'MG'],
@@ -107,148 +83,135 @@ const DEMOS: { label: string; filtros: [string, string][]; total: number; leads:
   },
 ];
 
-export function HeroConsole() {
+const SIDEBAR = [
+  [Filter, 'Prospecção'],
+  [Building2, 'Empresas'],
+  [Users, 'Sócios'],
+  [ShieldCheck, 'Compliance'],
+  [ScrollText, 'Auditoria'],
+  [KeyRound, 'Chaves'],
+] as const;
+
+export function HeroMock() {
   const [demo, setDemo] = useState(0);
-  const [step, setStep] = useState(0); // 0..filtros.length = filtros digitados; +1 = resultados
   const d = DEMOS[demo];
-
-  useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setStep(d.filtros.length + 1 + d.leads.length);
-      return;
-    }
-    setStep(0);
-    let s = 0;
-    const total = d.filtros.length + 1 + d.leads.length;
-    const id = setInterval(() => {
-      s += 1;
-      setStep(s);
-      if (s >= total + 8) {
-        clearInterval(id);
-        setDemo((x) => (x + 1) % DEMOS.length);
-      }
-    }, 380);
-    return () => clearInterval(id);
-  }, [demo, d.filtros.length, d.leads.length]);
-
-  const shownFilters = d.filtros.slice(0, Math.min(step, d.filtros.length));
-  const ran = step > d.filtros.length;
-  const shownLeads = ran ? d.leads.slice(0, step - d.filtros.length - 1) : [];
+  const nFiltros = d.filtros.length;
+  // passos: 1 por filtro digitado, 1 para a resposta, 1 por linha da tabela
+  const step = useSteps(nFiltros + 1 + d.leads.length, 340, {
+    key: demo,
+    hold: 14,
+    onDone: () => setDemo((x) => (x + 1) % DEMOS.length),
+  });
+  const ran = step > nFiltros;
+  const rows = ran ? step - nFiltros - 1 : 0;
 
   return (
-    <div className="card mx-auto max-w-4xl overflow-hidden text-left" style={{ boxShadow: 'var(--shadow-xl)' }}>
-      <div className="flex items-center gap-2 border-b border-graphite px-4 py-2.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-smoke" />
-        <span className="h-2.5 w-2.5 rounded-full bg-smoke" />
-        <span className="h-2.5 w-2.5 rounded-full bg-smoke" />
-        <span className="mono ml-2 truncate text-[11.5px] text-ash">{d.label}</span>
-      </div>
-      <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="mono whitespace-pre border-b border-graphite p-4 text-[12.5px] leading-relaxed lg:border-b-0 lg:border-r">
-          <div className="text-ash">$ curl -G cnpj.codehall.io/api/v1/prospeccao \</div>
-          <div className="text-ash">{'    '}-H &quot;Authorization: Bearer cnpj_…&quot; \</div>
-          {shownFilters.map(([k, v], i) => (
-            <div key={k} className="ec-line ec-in">
-              {'    '}-d <span className="text-brand">{k}</span>=<span className="text-mist">{v}</span>
-              {i < d.filtros.length - 1 || !ran ? ' \\' : ''}
-            </div>
-          ))}
-          {!ran && <span className="ec-caret" />}
-          {ran && (
-            <div className="mt-3 text-fog">
-              <span className="text-pulse">200 OK</span> · total <span className="text-mist">{nf.format(d.total)}</span> leads
-              <div className="text-ash">X-Credits-Used: {shownLeads.length}</div>
-            </div>
-          )}
-        </div>
-        <div className="min-h-[248px] p-2">
-          {!ran ? (
-            <div className="flex h-full min-h-[232px] items-center justify-center text-[13px] text-ash">montando o filtro…</div>
-          ) : (
-            <table className="w-full text-[12.5px]">
-              <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wider text-ash">
-                  <th className="px-2 py-1.5 font-normal">empresa</th>
-                  <th className="hidden px-2 py-1.5 font-normal sm:table-cell">contato</th>
-                  <th className="px-2 py-1.5 text-right font-normal">abertura</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shownLeads.map((l) => (
-                  <tr key={l.cnpj} className="ec-line ec-in border-t border-graphite/70 align-top">
-                    <td className="px-2 py-2">
-                      <div className="text-mist" style={{ fontWeight: 510 }}>
-                        {l.nome}
-                      </div>
-                      <div className="mono text-[11px] text-ash">
-                        {l.cnpj} · {l.local} · {l.cnae}
-                      </div>
-                    </td>
-                    <td className="mono hidden px-2 py-2 text-[11.5px] text-fog sm:table-cell">
-                      <div>{l.tel}</div>
-                      <div className="text-ash">{l.email}</div>
-                    </td>
-                    <td className="px-2 py-2 text-right text-fog">{l.abertura}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ---------- Números da base ----------------------------------------------------
-
-function CountUp({ to, duration = 1400 }: { to: number; duration?: number }) {
-  const [ref, inView] = useInView<HTMLSpanElement>(0.4);
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (!inView) return;
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.max(0, Math.min(1, (t - t0) / duration));
-      setV(Math.round(to * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, to, duration]);
-  return <span ref={ref}>{nf.format(v)}</span>;
-}
-
-export function BaseNumbers({ totais, release }: { totais: Record<string, number> | null; release: string | null }) {
-  const items: [string, number | null, string][] = [
-    ['estabelecimentos', totais?.estabelecimentos ?? 74373417, 'matrizes e filiais, de 1900 a hoje'],
-    ['ativos', totais?.ativos ?? 28654378, 'empresas em funcionamento'],
-    ['vínculos de sócios', totais?.socios ?? 28671796, 'pessoas e empresas no quadro societário'],
-    ['optantes do Simples', totais?.simples ?? 26333397, 'incluindo MEI'],
-  ];
-  return (
-    <div>
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-graphite bg-graphite lg:grid-cols-4">
-        {items.map(([label, n, sub]) => (
-          <div key={label} className="fx-spot bg-carbon p-7">
-            <div className="display fx-num text-[32px] sm:text-[42px]">{n != null ? <CountUp to={n} /> : '—'}</div>
-            <div className="mt-1 text-[13px] text-mist" style={{ fontWeight: 510 }}>
-              {label}
-            </div>
-            <div className="mt-0.5 text-[12px] text-ash">{sub}</div>
+    <div className="lp-window text-left">
+      <WindowBar url="cnpj.codehall.io/explorer" />
+      <div className="grid md:grid-cols-[200px_minmax(0,1fr)]">
+        <aside className="hidden flex-col border-r border-white/[0.06] p-3 md:flex">
+          <div className="space-y-0.5">
+            {SIDEBAR.map(([Icon, label], i) => (
+              <div key={label} className="lp-side-item" data-on={i === 0}>
+                <Icon size={15} strokeWidth={1.5} />
+                {label}
+              </div>
+            ))}
           </div>
-        ))}
+          <div className="mt-auto rounded-lg border border-white/[0.06] p-3">
+            <div className="text-[11px] text-ash">Saldo</div>
+            <div className="mono mt-0.5 text-[13px] text-mist">4.812 créditos</div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+              <div className="h-full w-[62%] rounded-full bg-white/30" />
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="hidden text-[14px] text-white sm:block" style={{ fontWeight: 510 }}>
+              Prospecção
+            </div>
+            <div className="-mx-1 flex gap-0.5 overflow-x-auto px-1" role="tablist" aria-label="Exemplos de busca">
+              {DEMOS.map((x, i) => (
+                <button key={x.tab} type="button" role="tab" aria-selected={i === demo} onClick={() => setDemo(i)} className="lp-tab">
+                  {x.tab}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="mt-4 text-[13px] text-fog">{d.label}</p>
+          <div className="mono lp-req mt-2 min-h-[88px] sm:min-h-[64px]">
+            <span className="lp-method">GET</span>
+            /v1/prospeccao
+            {d.filtros.slice(0, Math.min(step, nFiltros)).map(([k, v], i) => (
+              <span key={`${demo}-${k}`} className="lp-tok">
+                <span className="text-ash">{i ? '&' : '?'}</span>
+                <b>{k}</b>={v}
+              </span>
+            ))}
+            {!ran && <span className="lp-caret" aria-hidden="true" />}
+          </div>
+
+          <div className="mono mt-3 flex h-5 items-center gap-x-4 overflow-hidden whitespace-nowrap text-[11.5px] text-ash">
+            {ran ? (
+              <>
+                <span className="flex items-center gap-1.5 text-mist">
+                  <span className="lp-status-dot" />
+                  200 OK
+                </span>
+                <span>
+                  total <span className="text-mist">{nf.format(d.total)}</span>
+                </span>
+                <span className="hidden sm:inline">X-Credits-Used: {rows}</span>
+              </>
+            ) : (
+              <span>montando o filtro…</span>
+            )}
+          </div>
+
+          <div className="mt-3 border-t border-white/[0.06]">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-2 text-[11px] text-ash sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px]">
+              <span>Empresa</span>
+              <span className="hidden sm:block">Contato</span>
+              <span className="text-right">Abertura</span>
+            </div>
+            {d.leads.map((l, i) => (
+              <div
+                key={`${demo}-${l.cnpj}`}
+                data-on={i < rows}
+                className="lp-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t border-white/[0.05] py-2.5 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px]"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-[13px] text-mist" style={{ fontWeight: 510 }}>
+                    {l.nome}
+                  </div>
+                  <div className="mono truncate text-[11px] text-ash">
+                    {l.cnpj} · {l.local} · {l.cnae}
+                  </div>
+                </div>
+                <div className="mono hidden min-w-0 text-[11.5px] sm:block">
+                  <div className="truncate text-fog">{l.tel}</div>
+                  <div className="truncate text-ash">{l.email}</div>
+                </div>
+                <div className="text-right text-[12px] text-fog">{l.abertura}</div>
+              </div>
+            ))}
+            {[62, 48, 55].map((w) => (
+              <div key={w} className="flex items-center justify-between border-t border-white/[0.05] py-4" aria-hidden="true">
+                <div className="lp-skel" style={{ width: `${w}%` }} />
+                <div className="lp-skel w-10" />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-      <p className="mono mt-3 text-[11.5px] text-ash">
-        fonte: dados abertos do CNPJ, Receita Federal{release ? ` · ${release.replace('Dados abertos CNPJ ', 'base de ')}` : ''} · atualizado todo mês
-      </p>
     </div>
   );
 }
 
-// ---------- API showcase (abas curl / JS / Python) -----------------------------
+// ---------- API: abas de código + resposta -------------------------------------
 
 const SNIPPETS: Record<string, string> = {
   curl: `curl https://cnpj.codehall.io/api/v1/empresas/47960950000121 \\
@@ -299,36 +262,35 @@ const RESPONSE = `{
 
 export function ApiShowcase() {
   const [tab, setTab] = useState<keyof typeof SNIPPETS>('curl');
-  const [copied, copy] = useCopy();
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText(SNIPPETS[tab]).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1400);
+  };
   return (
-    <Reveal delay={120}>
-      <div className="card fx-spot fx-tilt overflow-hidden" data-tilt="3" style={{ boxShadow: '0 30px 100px -30px rgb(var(--accent-rgb) / 0.3)' }}>
-        <div className="flex items-center justify-between border-b border-graphite px-2">
-          <div className="flex">
-            {Object.keys(SNIPPETS).map((k) => (
-              <button
-                key={k}
-                onClick={() => setTab(k as keyof typeof SNIPPETS)}
-                className={`mono px-3 py-2.5 text-[12px] transition ${tab === k ? 'text-white' : 'text-ash hover:text-fog'}`}
-                style={tab === k ? { boxShadow: 'inset 0 -1px 0 var(--color-acid-lime)' } : undefined}
-              >
-                {k}
-              </button>
-            ))}
-          </div>
-          <button onClick={() => copy(SNIPPETS[tab])} className="mr-1 rounded p-1.5 text-ash hover:bg-white/5 hover:text-mist" aria-label="Copiar">
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-          </button>
+    <div className="lp-panel min-w-0 overflow-hidden">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-2.5 py-2">
+        <div className="flex gap-0.5" role="tablist" aria-label="Linguagem">
+          {Object.keys(SNIPPETS).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="mono lp-tab">
+              {k}
+            </button>
+          ))}
         </div>
-        <pre className="mono overflow-x-auto p-4 text-[12.5px] leading-relaxed text-mist">{SNIPPETS[tab]}</pre>
-        <div className="border-t border-graphite">
-          <div className="mono flex items-center gap-2 px-4 pt-3 text-[11px] text-ash">
-            <span className="text-pulse">200</span> resposta (resumida)
-          </div>
-          <pre className="mono max-h-72 overflow-auto p-4 pt-2 text-[12px] leading-relaxed text-fog">{RESPONSE}</pre>
-        </div>
+        <button type="button" onClick={copy} className="rounded-md p-1.5 text-ash transition-colors hover:bg-white/5 hover:text-mist" aria-label="Copiar código">
+          {copied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />}
+        </button>
       </div>
-    </Reveal>
+      <pre className="mono lp-code min-h-[150px] overflow-x-auto p-4">{SNIPPETS[tab]}</pre>
+      <div className="border-t border-white/[0.06]">
+        <div className="mono flex items-center gap-2 px-4 pt-3 text-[11px] text-ash">
+          <span className="lp-status-dot" />
+          <span className="text-mist">200</span> resposta (resumida)
+        </div>
+        <pre className="mono lp-code max-h-72 overflow-auto p-4 pt-2 text-[12px] text-fog">{RESPONSE}</pre>
+      </div>
+    </div>
   );
 }
 
@@ -344,30 +306,34 @@ const LOG: [string, string, string, number, number, string][] = [
 ];
 
 export function AuditLog() {
+  const [ref, inView] = useInView<HTMLDivElement>(0.3);
   return (
-    <Reveal>
-      <div className="card fx-spot fx-tilt overflow-hidden" data-tilt="3" style={{ boxShadow: '0 30px 100px -30px rgb(var(--accent-rgb) / 0.3)' }}>
-        <div className="mono flex items-center justify-between border-b border-graphite px-4 py-2.5 text-[11px] uppercase tracking-wider text-ash">
-          <span>api_requests</span>
-          <span>créditos</span>
-        </div>
-        <div className="divide-y divide-graphite/70">
-          {LOG.map(([t, ep, p, st, cr, key]) => (
-            <div key={t + ep} className="flex items-center gap-3 px-4 py-2.5 text-[12.5px]">
-              <span className="mono w-16 shrink-0 text-ash">{t}</span>
-              <span className={`mono w-9 shrink-0 ${st >= 400 ? 'text-coral' : 'text-pulse'}`}>{st}</span>
-              <div className="min-w-0 flex-1">
-                <div className="mono truncate text-mist">{ep}</div>
-                <div className="mono truncate text-[11px] text-ash">
-                  {p} · {key}
-                </div>
-              </div>
-              <span className="mono shrink-0 text-fog">{cr ? `−${cr}` : '0'}</span>
-            </div>
-          ))}
-        </div>
+    <div ref={ref} className="lp-panel min-w-0 overflow-hidden">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5 text-[12px] text-ash">
+        <span className="mono">api_requests</span>
+        <span>créditos</span>
       </div>
-    </Reveal>
+      <div>
+        {LOG.map(([t, ep, p, st, cr, key], i) => (
+          <div
+            key={t + ep}
+            data-on={inView}
+            style={{ '--d': `${i * 90}ms` } as React.CSSProperties}
+            className="lp-row flex items-center gap-3 border-t border-white/[0.05] px-4 py-2.5 text-[12.5px] first:border-t-0"
+          >
+            <span className="mono hidden w-16 shrink-0 text-ash sm:block">{t}</span>
+            <span className={`mono w-8 shrink-0 ${st >= 400 ? 'text-coral' : 'text-fog'}`}>{st}</span>
+            <div className="min-w-0 flex-1">
+              <div className="mono truncate text-mist">{ep}</div>
+              <div className="mono truncate text-[11px] text-ash">
+                {p} · {key}
+              </div>
+            </div>
+            <span className="mono shrink-0 text-fog">{cr ? `−${cr}` : '0'}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -376,19 +342,24 @@ export function AuditLog() {
 export function Faq({ items }: { items: [string, React.ReactNode][] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <div className="fx-spot divide-y divide-graphite rounded-xl border border-graphite bg-carbon/40">
+    <div className="border-t border-white/[0.08]">
       {items.map(([q, a], i) => (
-        <div key={q}>
+        <div key={q} className="lp-faq-item" data-open={open === i}>
           <button
+            type="button"
             onClick={() => setOpen(open === i ? null : i)}
-            className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] text-mist hover:bg-white/[0.02]"
+            className="lp-faq-q flex w-full items-center justify-between gap-6 py-5 text-left text-[15px] text-mist"
             style={{ fontWeight: 510 }}
             aria-expanded={open === i}
           >
             {q}
-            <span className="mono text-ash">{open === i ? '−' : '+'}</span>
+            <Plus size={16} strokeWidth={1.5} className="lp-faq-icon" />
           </button>
-          {open === i && <div className="px-5 pb-5 text-[14px] leading-relaxed text-fog">{a}</div>}
+          <div className="lp-faq-a">
+            <div>
+              <p className="max-w-2xl pb-6 text-[14.5px] leading-relaxed text-fog">{a}</p>
+            </div>
+          </div>
         </div>
       ))}
     </div>
