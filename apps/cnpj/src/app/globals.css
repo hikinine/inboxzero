@@ -656,3 +656,300 @@ a.lp-cell:hover,
     transition: none;
   }
 }
+
+/* ---------- Da busca à receita: cena contínua dirigida pelo scroll ---------- */
+.lp-flow-sticky {
+  padding-block: 64px;
+}
+@media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .lp-flow-track {
+    height: 480vh;
+  }
+  .lp-flow-sticky {
+    position: sticky;
+    top: 56px;
+    display: flex;
+    align-items: center;
+    height: calc(100vh - 56px);
+    padding-block: 0;
+  }
+}
+.lp-flow-rail {
+  display: flex;
+  gap: 6px;
+}
+.lp-flow-rail button {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  max-width: 56px;
+}
+.lp-flow-rail button::before,
+.lp-flow-rail button i {
+  content: '';
+  position: absolute;
+  inset: 9px 0 auto;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 200ms ease;
+}
+.lp-flow-rail button i {
+  background: var(--color-mist);
+  transform-origin: 0 50%;
+}
+.lp-flow-rail button:hover::before {
+  background: rgba(255, 255, 255, 0.2);
+}
+.lp-flow-steps {
+  display: grid;
+}
+.lp-flow-steps li {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(4px);
+  pointer-events: none;
+  transition:
+    opacity 420ms var(--lp-ease),
+    transform 420ms var(--lp-ease),
+    filter 420ms var(--lp-ease);
+}
+.lp-flow-steps li[data-on='true'] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  pointer-events: auto;
+}
+.lp-flow-scene {
+  position: relative;
+  width: 100%;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.lp-flow-scene[data-ready='true'] {
+  opacity: 1;
+}
+.lp-flow-canvas {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform-origin: 50% 0;
+}
+.lp-flow-el {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.lp-flow-card,
+.lp-flow-chan,
+.lp-flow-panel {
+  overflow: hidden;
+  border: 1px solid var(--lp-line);
+  background: #0e0f10;
+}
+.lp-flow-card {
+  border-radius: 8px;
+}
+.lp-flow-chan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  border-radius: 9px;
+  color: var(--color-mist);
+  white-space: nowrap;
+}
+.lp-flow-panel {
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 90px), #0c0d0e;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.lp-flow-scene .lp-tok {
+  display: inline-block;
+}
+.lp-flow-dot {
+  flex: none;
+  height: 5px;
+  border-radius: 1.5px;
+  background: rgb(var(--accent-rgb));
+}
+.lp-flow-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  color: var(--color-fog);
+  white-space: nowrap;
+}
+.lp-flow-chip .lp-flow-dot {
+  margin-left: 0;
+  border-radius: 50%;
+}
+.lp-flow-bubble {
+  max-width: 88%;
+  align-self: flex-start;
+  border-radius: 10px 10px 10px 3px;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-mist);
+  background: rgba(255, 255, 255, 0.05);
+}
+.lp-flow-bubble[data-out='true'] {
+  align-self: flex-end;
+  border-radius: 10px 10px 3px 10px;
+  background: rgb(var(--accent-rgb) / 0.13);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.16);
+}
+.lp-flow-date {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 46px;
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.lp-flow-date span {
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-rgb));
+}
+.lp-flow-date b {
+  font-size: 18px;
+  font-weight: 510;
+  line-height: 1.1;
+  color: #fff;
+}
+.lp-flow-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 510;
+  color: var(--color-mist);
+  background: rgba(255, 255, 255, 0.07);
+}
+.lp-flow-state {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  padding: 0 10px 0 9px;
+  color: var(--color-fog);
+  white-space: nowrap;
+}
+.lp-flow-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.lp-flow-col {
+  border: 1px solid var(--lp-line-soft);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.012);
+  transition:
+    border-color 400ms ease,
+    background 400ms ease;
+}
+.lp-flow-col[data-won='true'] {
+  border-color: rgba(39, 166, 68, 0.28);
+  background: rgba(39, 166, 68, 0.035);
+}
+.lp-flow-col-h {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  font-size: 11.5px;
+  color: var(--color-fog);
+  white-space: nowrap;
+}
+.lp-flow-col[data-lane='true'] .lp-flow-col-h {
+  height: 100%;
+  padding: 0 10px;
+  font-size: 11px;
+}
+.lp-flow-col-h i {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+.lp-flow-ghost {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid var(--lp-line-soft);
+  border-radius: 8px;
+}
+.lp-flow-ghost i {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.055);
+}
+.lp-flow-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.lp-flow-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.32);
+  transform-origin: 0 50%;
+}
+/* Pulso de luz: um traço curto percorrendo o caminho (pathLength=1). */
+.lp-flow-pulse {
+  stroke: rgb(var(--accent-rgb));
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-dasharray: 0.07 1;
+  stroke-dashoffset: 1.07;
+  filter: drop-shadow(0 0 3px rgb(var(--accent-rgb) / 0.7));
+  animation: lp-flow-pulse var(--t, 2.6s) cubic-bezier(0.45, 0, 0.55, 1) var(--dl, 0s) infinite;
+}
+.lp-flow-pulse.is-back {
+  stroke: rgba(255, 255, 255, 0.75);
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.5));
+  animation-direction: reverse;
+}
+@keyframes lp-flow-pulse {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.lp-flow-scene[data-paused='true'] .lp-flow-pulse,
+.lp-flow-scene[data-paused='true'] .lp-caret {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-flow-scene,
+  .lp-flow-steps li,
+  .lp-flow-col {
+    transition: none;
+  }
+  .lp-flow-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}

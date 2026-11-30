@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, ChartColumn, Filter, Network, ScrollText, Search, ShieldAlert, Sparkles, Waypoints } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
 import { Reveal } from '@/components/landing/Fx';
+import { RevenueFlow } from '@/components/landing/Flow';
 import { ApiShowcase, AuditLog, Faq, HeroMock } from '@/components/landing/Sections';
 import { getSessionUser } from '@/lib/auth';
 import { dataGet } from '@/lib/data';
@@ -132,7 +133,11 @@ export default async function LandingPage() {
   return (
     <main className="lp min-h-screen overflow-x-clip">
       <noscript>
-        <style>{'.lp-reveal,.lp-row{opacity:1!important;transform:none!important;filter:none!important}'}</style>
+        <style>
+          {
+            '.lp-reveal,.lp-row{opacity:1!important;transform:none!important;filter:none!important}.lp-flow-scene{opacity:1!important}.lp-flow-track{height:auto!important}.lp-flow-sticky{position:static!important;height:auto!important;padding-block:80px!important}'
+          }
+        </style>
       </noscript>
 
       {/* Nav */}
@@ -207,6 +212,9 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* Da busca à receita */}
+      <RevenueFlow />
 
       {/* A base */}
       <section className="lp-section">
