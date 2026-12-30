@@ -32,8 +32,21 @@ model User {
   requests  ApiRequest[]
   ledger    CreditLedger[]
   auditLogs AuditLog[]
+  delivered DeliveredLead[]
 
   @@map("users")
+}
+
+// Leads que a conta já recebeu pela prospecção: voltar a recebê-los não custa crédito de novo,
+// e `somente_ineditos` os deixa de fora.
+model DeliveredLead {
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cnpj    String
+  firstAt DateTime @default(now())
+
+  @@id([userId, cnpj])
+  @@map("delivered_leads")
 }
 
 // Chave de API: só o hash SHA-256 (lookup) + prefixo/últimos 4 (exibição).

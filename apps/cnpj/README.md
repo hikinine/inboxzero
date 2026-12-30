@@ -8,6 +8,10 @@ Mesmo modelo do `email-checker`: conta, API keys (hash SHA-256), créditos com l
   servidos pelo backend Python `~/dev/homelab-thiago/cnpj-app/server.py`. O Next fala com ele por
   `DATA_API_URL` (o túnel SSH do compose `fipe-tunnel`, porta 8091) com o header `X-Internal-Token`.
 - A carga mensal da Receita é do `cnpj-loader` na VM (ver `~/dev/homelab-thiago`).
+- A prospecção de ativos lê duas tabelas montadas pelo loader: `busca` (estreita, só filtros) e `leads` (a linha
+  completa do lead, com sócios resumidos), as duas com o mesmo `id` na ordem (uf, municipio, cnae, cnpj). O cursor
+  anda por esse `id`: os discos da VM são rígidos e ler as tabelas largas custa ~10 ms por lead. Os ids mudam a cada
+  carga mensal, por isso o cursor carrega o mês da base e expira quando ele muda.
 - Porta dev: **3073**.
 
 ## Peças
@@ -30,8 +34,11 @@ Mesmo modelo do `email-checker`: conta, API keys (hash SHA-256), créditos com l
 | `GET /api/v1/empresas/{cnpj}` | 1 crédito (0 se 404) |
 | `POST /api/v1/empresas/lote` | 1 por CNPJ encontrado (até 100) |
 | `GET /api/v1/empresas/{cnpj}/relacionadas` | 1 |
-| `GET/POST /api/v1/prospeccao` | 1 por lead devolvido |
-| `GET/POST /api/v1/prospeccao/contagem` | grátis |
+| `GET/POST /api/v1/prospeccao` | 1 por lead inédito para a conta (`delivered_leads`); já entregue = grátis |
+| `GET/POST /api/v1/prospeccao` com `cursor` | idem; varredura sem teto, até 1.000 por página |
+| `GET/POST /api/v1/prospeccao/contagem` | grátis (conta até 1 milhão) |
+| `GET/POST /api/v1/prospeccao/agregado` | grátis |
+| `GET /api/v1/empresas/{cnpj}/similares` | 1 por lead inédito |
 | `GET /api/v1/socios`, `GET /api/v1/socios/empresas` | 1 |
 | `GET /api/v1/referencias/{cnaes,divisoes,municipios,naturezas}` | grátis |
 | `GET /api/v1/me`, `GET /api/v1/uso` | grátis |

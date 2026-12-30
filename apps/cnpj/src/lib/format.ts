@@ -20,11 +20,47 @@ export function formatCnpj(c: string): string {
   return c.length === 14 ? `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}` : c;
 }
 
-function phone(ddd?: string | null, num?: string | null): string | null {
+export type Telefone = { numero: string; tipo: 'celular' | 'fixo' };
+
+// A Receita guarda o telefone com 8 dígitos. Começando em 6–9 é celular: devolvemos já com o nono dígito.
+function telefone(ddd?: string | null, num?: string | null): Telefone | null {
   const d = (ddd ?? '').replace(/\D/g, '').replace(/^0+/, '');
   const n = (num ?? '').replace(/\D/g, '');
   if (!d || !n || /^0+$/.test(n)) return null;
-  return `+55${d}${n}`;
+  if (/^9[6-9]\d{7}$/.test(n)) return { numero: `+55${d}${n}`, tipo: 'celular' };
+  if (/^[6-9]\d{7}$/.test(n)) return { numero: `+55${d}9${n}`, tipo: 'celular' };
+  return { numero: `+55${d}${n}`, tipo: 'fixo' };
+}
+
+function phone(ddd?: string | null, num?: string | null): string | null {
+  return telefone(ddd, num)?.numero ?? null;
+}
+
+function telefones(e: any): Telefone[] {
+  const out = [telefone(e.ddd_1, e.telefone_1), telefone(e.ddd_2, e.telefone_2)].filter((t): t is Telefone => !!t);
+  return out.filter((t, i) => out.findIndex((x) => x.numero === t.numero) === i);
+}
+
+// `email_empresas` vem do backend: quantas empresas diferentes usam o mesmo e-mail (0 = menos de 5).
+function emailInfo(r: any) {
+  const n: number | null = r.email && r.email_empresas != null ? Number(r.email_empresas) : null;
+  return {
+    email: r.email ? String(r.email).toLowerCase() : null,
+    email_proprio: n == null ? null : n === 0,
+    email_compartilhado_com: n ? n : null,
+  };
+}
+
+function socioResumo(s: any) {
+  return {
+    nome: s.nome_socio,
+    tipo: TIPO_SOCIO[s.identificador_socio] ?? null,
+    documento: s.cnpj_cpf_socio ?? null,
+    qualificacao: s.qualificacao_descricao ?? null,
+    data_entrada: s.data_entrada_sociedade ?? null,
+    faixa_etaria: FAIXA_ETARIA[s.faixa_etaria] ?? null,
+    representante_legal: s.nome_representante ?? null,
+  };
 }
 
 function yearsSince(date?: string | null): number | null {
@@ -130,6 +166,7 @@ export function dividaFrom(d: any) {
 
 // Linha de prospecção (resultado de busca com full=1).
 export function leadFromRow(r: any) {
+  const tels = telefones(r);
   return {
     cnpj: r.cnpj,
     cnpj_formatado: formatCnpj(r.cnpj),
@@ -159,13 +196,16 @@ export function leadFromRow(r: any) {
       uf: r.uf ?? null,
     },
     contato: {
-      telefones: [phone(r.ddd_1, r.telefone_1), phone(r.ddd_2, r.telefone_2)].filter(Boolean),
-      email: r.email ? String(r.email).toLowerCase() : null,
+      telefones: tels.map((t) => t.numero),
+      telefones_detalhe: tels,
+      celular: tels.find((t) => t.tipo === 'celular')?.numero ?? null,
+      ...emailInfo(r),
     },
     compliance: {
       sancoes_vigentes: r.sancoes_vigentes ?? null,
       divida_ativa_total: money(r.divida_ativa_total),
     },
+    ...(Array.isArray(r.socios) ? { socios_total: r.socios_total ?? r.socios.length, socios: r.socios.map(socioResumo) } : {}),
   };
 }
 
@@ -219,7 +259,9 @@ export function companyFromFicha(d: any, opts: { filiais?: boolean } = {}) {
       cidade_exterior: e.nome_cidade_exterior ?? null,
     },
     contato: {
-      telefones: [phone(e.ddd_1, e.telefone_1), phone(e.ddd_2, e.telefone_2)].filter(Boolean),
+      telefones: telefones(e).map((t) => t.numero),
+      telefones_detalhe: telefones(e),
+      celular: telefones(e).find((t) => t.tipo === 'celular')?.numero ?? null,
       fax: phone(e.ddd_fax, e.fax),
       email: e.email ? String(e.email).toLowerCase() : null,
     },

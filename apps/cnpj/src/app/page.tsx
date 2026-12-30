@@ -309,7 +309,7 @@ export default async function LandingPage() {
               items={[
                 'Busca por nome com índice trigram: “padaria pão” acha “PANIFICADORA PÃO DE OURO”',
                 'CNAE principal ou secundário, por subclasse, divisão ou seção',
-                'Paginação até 10.000 por filtro e export CSV pelo explorador',
+                'Varredura por cursor sem teto e export CSV pelo explorador',
                 '1 crédito por lead devolvido. Contagem e tabelas de códigos não cobram',
               ]}
             />

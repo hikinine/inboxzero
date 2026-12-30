@@ -27,7 +27,19 @@ export async function dataFetch(path: string, params: Params = {}, timeoutMs = 4
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    return await fetch(`${DATA_API_URL}${path}${toQuery(params)}`, {
+    const qs = toQuery(params);
+    // listas longas (ex.: excluir_cnpjs) não cabem na URL: vão como JSON num POST para a mesma rota
+    if (qs.length > 3000) {
+      const body = Object.fromEntries(new URLSearchParams(qs.slice(1)).entries());
+      return await fetch(`${DATA_API_URL}${path}`, {
+        method: 'POST',
+        headers: { 'X-Internal-Token': DATA_API_TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+        cache: 'no-store',
+      });
+    }
+    return await fetch(`${DATA_API_URL}${path}${qs}`, {
       headers: { 'X-Internal-Token': DATA_API_TOKEN },
       signal: ctrl.signal,
       cache: 'no-store',
@@ -55,6 +67,22 @@ export async function dataGet<T = any>(path: string, params: Params = {}): Promi
     throw new DataError(status, msg);
   }
   return body as T;
+}
+
+// Mês da base da Receita em uso (ex.: "2026-12"). Muda quando a carga mensal é publicada: bom gatilho
+// para o cliente refazer uma varredura. Em cache por 30 minutos; null se o backend não responder.
+let baseCache: { at: number; value: string | null } | null = null;
+export async function baseRelease(): Promise<string | null> {
+  if (baseCache && Date.now() - baseCache.at < 30 * 60_000) return baseCache.value;
+  let value: string | null = null;
+  try {
+    const m = await dataGet<{ release?: string }>('/api/meta');
+    value = /\d{4}-\d{2}/.exec(m.release ?? '')?.[0] ?? null;
+  } catch {
+    return baseCache?.value ?? null;
+  }
+  baseCache = { at: Date.now(), value };
+  return value;
 }
 
 export function onlyDigits(s: string | null | undefined): string {

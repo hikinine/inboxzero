@@ -36,13 +36,33 @@ export const FILTER_PARAMS: Param[] = [
   { name: 'capital_max', in: 'query', type: 'number', desc: 'Capital social máximo (R$).' },
   { name: 'com_email', in: 'query', type: 'boolean', desc: 'Só empresas com e-mail cadastrado.' },
   { name: 'com_telefone', in: 'query', type: 'boolean', desc: 'Só empresas com telefone cadastrado.' },
+  { name: 'com_celular', in: 'query', type: 'boolean', desc: 'Só empresas com pelo menos um celular (telefone começando em 6 a 9).' },
+  { name: 'email_proprio', in: 'query', type: 'boolean', desc: 'Só empresas com e-mail que não é compartilhado: tira os e-mails usados por 5 ou mais empresas diferentes, quase sempre o do contador.' },
+  { name: 'socios_min', in: 'query', type: 'integer', desc: 'Número mínimo de sócios no quadro societário (MEI e empresário individual têm 0).', example: '2' },
+  { name: 'socios_max', in: 'query', type: 'integer', desc: 'Número máximo de sócios.' },
   { name: 'bairro', in: 'query', type: 'string', desc: 'Parte do nome do bairro.' },
   { name: 'cep', in: 'query', type: 'string', desc: 'Prefixo do CEP (2 a 8 dígitos), ex.: 401 = Salvador centro.' },
   { name: 'sancoes', in: 'query', type: 'string', desc: '"sem": tira empresas com sanção vigente na CGU (CEIS, CNEP, CEPIM). "com": só as sancionadas.', example: 'sem' },
   { name: 'divida_ativa', in: 'query', type: 'string', desc: '"sem": só empresas sem inscrição na Dívida Ativa da União (PGFN). "com": só as devedoras.', example: 'sem' },
   { name: 'divida_ativa_min', in: 'query', type: 'number', desc: 'Dívida Ativa total mínima (R$), somando as inscrições da empresa.' },
   { name: 'divida_ativa_max', in: 'query', type: 'number', desc: 'Dívida Ativa total máxima (R$).' },
-  { name: 'ordem', in: 'query', type: 'string', desc: 'relevancia (com q), abertura_desc (padrão sem q), abertura_asc, capital_desc, nome.' },
+  { name: 'situacao_desde', in: 'query', type: 'date', desc: 'Situação cadastral atual a partir desta data (AAAA-MM-DD). Com situacao=BAIXADA, traz quem fechou desde então.' },
+  { name: 'situacao_ate', in: 'query', type: 'date', desc: 'Situação cadastral atual até esta data.' },
+  { name: 'uf_excluir', in: 'query', type: 'lista', desc: 'Tira estas UFs do resultado.' },
+  { name: 'municipio_excluir', in: 'query', type: 'lista', desc: 'Tira estes municípios (códigos da Receita).' },
+  { name: 'cnae_excluir', in: 'query', type: 'lista', desc: 'Tira estas subclasses CNAE (7 dígitos).', example: '5611203' },
+  { name: 'divisao_excluir', in: 'query', type: 'lista', desc: 'Tira estas divisões CNAE (2 dígitos).' },
+  { name: 'secao_excluir', in: 'query', type: 'lista', desc: 'Tira estas seções CNAE (A–U).' },
+  { name: 'natureza_juridica_excluir', in: 'query', type: 'lista', desc: 'Tira estas naturezas jurídicas, ex.: 2135 = empresário individual.', example: '2135' },
+  { name: 'porte_excluir', in: 'query', type: 'lista', desc: 'Tira estes portes.' },
+  { name: 'excluir_cnpjs', in: 'query', type: 'lista', desc: 'CNPJs (14 dígitos) ou raízes (8) que você já tem e não quer receber de novo. Até 5.000 por requisição; para listas grandes use POST.' },
+  { name: 'ordem', in: 'query', type: 'string', desc: 'relevancia (com q), abertura_desc (padrão sem q), abertura_asc, capital_desc, nome. Não combina com cursor.' },
+];
+
+// Parâmetros de saída das listas de leads (prospecção e similares).
+const LEAD_OUTPUT_PARAMS: Param[] = [
+  { name: 'incluir', in: 'query', type: 'lista', desc: 'Dados extras em cada lead. "socios" traz o quadro societário (até 10 sócios por empresa) e socios_total.', example: 'socios' },
+  { name: 'somente_ineditos', in: 'query', type: 'boolean', desc: 'Devolve só leads que a sua conta ainda não recebeu. Com cursor, a página é completada com os próximos inéditos.' },
 ];
 
 const LEAD_EXAMPLE = {
@@ -73,8 +93,27 @@ const LEAD_EXAMPLE = {
     municipio_codigo_rf: 7535,
     uf: 'PR',
   },
-  contato: { telefones: ['+553588121153'], email: 'contato@exemplo.com.br' },
+  contato: {
+    telefones: ['+5541988121153', '+554133221100'],
+    telefones_detalhe: [
+      { numero: '+5541988121153', tipo: 'celular' },
+      { numero: '+554133221100', tipo: 'fixo' },
+    ],
+    celular: '+5541988121153',
+    email: 'contato@exemplo.com.br',
+    email_proprio: true,
+    email_compartilhado_com: null,
+  },
   compliance: { sancoes_vigentes: 0, divida_ativa_total: 0 },
+  ja_entregue: false,
+};
+
+const LEAD_SOCIOS_EXAMPLE = {
+  socios_total: 2,
+  socios: [
+    { nome: 'ANA PAULA EXEMPLO', tipo: 'PESSOA_FISICA', documento: '***123456**', qualificacao: 'Sócio-Administrador', data_entrada: '2025-01-17', faixa_etaria: '31-40', representante_legal: null },
+    { nome: 'CARLOS EXEMPLO', tipo: 'PESSOA_FISICA', documento: '***654321**', qualificacao: 'Sócio', data_entrada: '2025-01-17', faixa_etaria: '41-50', representante_legal: null },
+  ],
 };
 
 export const ENDPOINTS: Endpoint[] = [
@@ -253,22 +292,55 @@ export const ENDPOINTS: Endpoint[] = [
     path: '/prospeccao',
     group: 'Prospecção',
     title: 'Gerar lista de leads',
-    desc: 'Combine nome, região, atividade, porte, regime tributário, idade, capital e presença de contato. Também aceita POST com os mesmos campos em JSON (listas como arrays). Pagine com pagina/por_pagina até o registro 10.000. Sem créditos para a página toda, a página vem menor.',
-    cost: '1 crédito por lead devolvido',
+    desc: 'Combine nome, região, atividade, porte, regime tributário, idade, capital, qualidade do contato e exclusões. Também aceita POST com os mesmos campos em JSON (listas como arrays). Dois jeitos de paginar: pagina/por_pagina, até o registro 10.000, na ordem que você escolher; ou cursor, sem teto e com até 1.000 leads por página, para percorrer um segmento inteiro (comece com cursor=* e repita com o proximo_cursor até ele vir null). O cursor só vale para empresas ativas e não aceita bairro, cnae_secundario nem situacao_desde/ate. Cada lead é cobrado uma vez por conta: se ele voltar em outra busca, vem com ja_entregue = true e não custa nada. O campo base traz o mês dos dados da Receita; quando ele muda, um cursor antigo é recusado (cursor_expired) e a varredura recomeça. Sem créditos para a página toda, a página vem menor.',
+    cost: '1 crédito por lead inédito para a conta (lead já entregue: grátis)',
     params: [
       ...FILTER_PARAMS,
-      { name: 'pagina', in: 'query', type: 'integer', desc: 'Página (começa em 1).' },
-      { name: 'por_pagina', in: 'query', type: 'integer', desc: 'Registros por página, de 1 a 100 (padrão 25).' },
+      ...LEAD_OUTPUT_PARAMS,
+      { name: 'pagina', in: 'query', type: 'integer', desc: 'Página (começa em 1). Ignorada quando há cursor.' },
+      { name: 'por_pagina', in: 'query', type: 'integer', desc: 'Registros por página: de 1 a 100 (padrão 25); com cursor, de 1 a 1.000 (padrão 100).' },
+      { name: 'cursor', in: 'query', type: 'string', desc: 'Liga a varredura. "*" começa do início; depois envie o proximo_cursor da resposta anterior, com os mesmos filtros.', example: '*' },
     ],
     curl: `curl -G ${BASE_URL}/prospeccao \\\n  -H "Authorization: Bearer $CNPJ_API_KEY" \\\n  -d uf=BA -d municipio=3849 -d cnae=5611201 \\\n  -d com_telefone=true -d abertura_de=2025-01-01 -d por_pagina=50`,
     response: {
       filtros: { uf: ['BA'], municipio: [3849], cnae: ['5611201'], com_telefone: true, abertura_de: '2025-01-01', situacao: ['ATIVA'] },
+      base: '2026-12',
       pagina: 1,
       por_pagina: 50,
       total: 9773,
       total_e_minimo: false,
       tem_mais: true,
+      creditos_usados: 50,
       resultados: [LEAD_EXAMPLE],
+    },
+  },
+  {
+    id: 'varredura',
+    method: 'POST',
+    path: '/prospeccao',
+    group: 'Prospecção',
+    title: 'Varrer um segmento inteiro (cursor)',
+    desc: 'A mesma rota de prospecção no modo cursor, que é o indicado para alimentar outro sistema: percorre todos os leads do filtro, sem o teto de 10.000, em páginas de até 1.000. Guarde o proximo_cursor a cada página e continue de onde parou; quando ele vier null, acabou. Para puxar só as empresas novas a cada mês, repita a varredura com abertura_de no dia da última coleta, ou com somente_ineditos=true. Em excluir_cnpjs vai o que você já tem na sua base (CNPJs ou raízes).',
+    cost: '1 crédito por lead inédito para a conta (lead já entregue: grátis)',
+    params: [
+      { name: 'cursor', in: 'body', type: 'string', required: true, desc: '"*" na primeira chamada; depois o proximo_cursor da resposta anterior.', example: '*' },
+      { name: 'por_pagina', in: 'body', type: 'integer', desc: 'De 1 a 1.000 (padrão 100).' },
+      { name: 'incluir', in: 'body', type: 'string[]', desc: '["socios"] para receber o quadro societário em cada lead.' },
+      { name: 'somente_ineditos', in: 'body', type: 'boolean', desc: 'Pula os leads que a conta já recebeu.' },
+      { name: 'excluir_cnpjs', in: 'body', type: 'string[]', desc: 'Até 5.000 CNPJs ou raízes a deixar de fora.' },
+      { name: '(filtros)', in: 'body', type: 'string', desc: 'Qualquer filtro da prospecção, com os mesmos nomes; listas como arrays.' },
+    ],
+    curl: `curl ${BASE_URL}/prospeccao \\\n  -H "Authorization: Bearer $CNPJ_API_KEY" -H "Content-Type: application/json" \\\n  -d '{"cursor": "*", "por_pagina": 1000, "uf": ["SP"], "divisao": ["86"],\n       "com_celular": true, "email_proprio": true, "natureza_juridica_excluir": [2135],\n       "incluir": ["socios"]}'`,
+    response: {
+      filtros: { uf: ['SP'], divisao: ['86'], com_celular: true, email_proprio: true, natureza_juridica_excluir: [2135], situacao: ['ATIVA'], incluir: ['socios'] },
+      base: '2026-12',
+      por_pagina: 1000,
+      total: 48211,
+      total_e_minimo: false,
+      tem_mais: true,
+      proximo_cursor: 'eyJhIjoyMDAxNDUwMiwiZiI6Ik5…',
+      creditos_usados: 1000,
+      resultados: [{ ...LEAD_EXAMPLE, ...LEAD_SOCIOS_EXAMPLE }],
     },
   },
   {
@@ -277,11 +349,81 @@ export const ENDPOINTS: Endpoint[] = [
     path: '/prospeccao/contagem',
     group: 'Prospecção',
     title: 'Contar leads de um filtro',
-    desc: 'Mesmos filtros da prospecção, mas devolve só o total (até 10.000; acima disso, total_e_minimo = true). Use para dimensionar uma lista antes de gastar créditos.',
+    desc: 'Mesmos filtros da prospecção, mas devolve só o total (até 1.000.000; acima disso, total_e_minimo = true). Use para dimensionar uma lista antes de gastar créditos.',
     cost: 'grátis',
     params: FILTER_PARAMS,
     curl: `curl -G ${BASE_URL}/prospeccao/contagem \\\n  -H "Authorization: Bearer $CNPJ_API_KEY" \\\n  -d uf=SP -d divisao=62 -d porte=MICRO_EMPRESA`,
-    response: { filtros: { uf: ['SP'], divisao: ['62'], porte: ['MICRO_EMPRESA'], situacao: ['ATIVA'] }, total: 10000, total_e_minimo: true },
+    response: { filtros: { uf: ['SP'], divisao: ['62'], porte: ['MICRO_EMPRESA'], situacao: ['ATIVA'] }, total: 61840, total_e_minimo: false },
+  },
+  {
+    id: 'agregado',
+    method: 'GET',
+    path: '/prospeccao/agregado',
+    group: 'Prospecção',
+    title: 'Dimensionar um segmento por UF, cidade, CNAE…',
+    desc: 'Mesmos filtros da prospecção, mas devolve os totais quebrados por uma dimensão: uf, municipio, cnae, divisao, secao, porte, natureza_juridica, ano_abertura, mei, simples, matriz, com_email, com_telefone, com_celular ou email_proprio. Mostra onde está o mercado antes de gastar créditos. Só empresas ativas; não aceita bairro, cnae_secundario nem situacao_desde/ate. Também aceita POST.',
+    cost: 'grátis',
+    params: [
+      ...FILTER_PARAMS,
+      { name: 'por', in: 'query', type: 'string', desc: 'Dimensão do agrupamento (padrão uf).', example: 'municipio' },
+      { name: 'limite', in: 'query', type: 'integer', desc: 'Quantos grupos devolver, do maior para o menor: de 1 a 500 (padrão 50).' },
+    ],
+    curl: `curl -G ${BASE_URL}/prospeccao/agregado \\\n  -H "Authorization: Bearer $CNPJ_API_KEY" \\\n  -d uf=BA -d divisao=86 -d com_celular=true -d por=municipio -d limite=5`,
+    response: {
+      filtros: { uf: ['BA'], divisao: ['86'], com_celular: true, situacao: ['ATIVA'] },
+      por: 'municipio',
+      total: 21480,
+      grupos_total: 398,
+      grupos: [
+        { chave: 3849, descricao: 'SALVADOR', uf: 'BA', total: 8915 },
+        { chave: 3515, descricao: 'FEIRA DE SANTANA', uf: 'BA', total: 1702 },
+      ],
+    },
+  },
+  {
+    id: 'similares',
+    method: 'GET',
+    path: '/empresas/{cnpj}/similares',
+    group: 'Prospecção',
+    title: 'Empresas parecidas com um cliente',
+    desc: 'A partir de um CNPJ de referência (um cliente bom, por exemplo), lista empresas ativas com o mesmo CNAE principal, ordenadas por proximidade: mesma cidade primeiro, depois mesmo porte, mesmo regime MEI, capital e idade parecidos. O escopo define até onde procurar. Outros estabelecimentos da própria empresa ficam de fora.',
+    cost: '1 crédito por lead inédito para a conta (lead já entregue: grátis)',
+    params: [
+      { name: 'cnpj', in: 'path', type: 'string', required: true, desc: 'CNPJ de referência, com 14 dígitos.', example: '47960950000121' },
+      { name: 'escopo', in: 'query', type: 'string', desc: 'municipio, uf (padrão) ou brasil.', example: 'uf' },
+      { name: 'com_email', in: 'query', type: 'boolean', desc: 'Só com e-mail.' },
+      { name: 'com_telefone', in: 'query', type: 'boolean', desc: 'Só com telefone.' },
+      { name: 'com_celular', in: 'query', type: 'boolean', desc: 'Só com celular.' },
+      { name: 'email_proprio', in: 'query', type: 'boolean', desc: 'Só com e-mail que não é de contador.' },
+      { name: 'matriz', in: 'query', type: 'boolean', desc: 'Só matrizes (true) ou só filiais (false).' },
+      { name: 'mei', in: 'query', type: 'boolean', desc: 'É ou não é MEI.' },
+      { name: 'simples', in: 'query', type: 'boolean', desc: 'Optante ou não do Simples.' },
+      { name: 'excluir_cnpjs', in: 'query', type: 'lista', desc: 'CNPJs ou raízes que você já tem.' },
+      ...LEAD_OUTPUT_PARAMS,
+      { name: 'pagina', in: 'query', type: 'integer', desc: 'Página (começa em 1).' },
+      { name: 'por_pagina', in: 'query', type: 'integer', desc: 'De 1 a 100 (padrão 25).' },
+    ],
+    curl: `curl -G ${BASE_URL}/empresas/58952157000105/similares \\\n  -H "Authorization: Bearer $CNPJ_API_KEY" \\\n  -d escopo=municipio -d com_celular=true -d por_pagina=50`,
+    response: {
+      referencia: {
+        cnpj: '58952157000105',
+        cnpj_formatado: '58.952.157/0001-05',
+        razao_social: 'EXEMPLO SERVICOS DE TECNOLOGIA LTDA',
+        cnae_principal: { codigo: '6202300', descricao: 'Desenvolvimento e licenciamento de programas de computador customizáveis' },
+        municipio: 'CURITIBA',
+        uf: 'PR',
+        porte: 'MICRO_EMPRESA',
+        capital_social: 1000,
+      },
+      filtros: { escopo: 'municipio', com_celular: true },
+      pagina: 1,
+      por_pagina: 50,
+      total: 2317,
+      total_e_minimo: false,
+      tem_mais: true,
+      creditos_usados: 50,
+      resultados: [LEAD_EXAMPLE],
+    },
   },
   {
     id: 'socios',
@@ -400,6 +542,8 @@ export const ENDPOINTS: Endpoint[] = [
 export const ERRORS: [number, string, string][] = [
   [400, 'invalid_filter / invalid_cnpj / invalid_body', 'Parâmetro inválido. A mensagem diz qual.'],
   [400, 'missing_filter', 'Prospecção sem q e sem nenhum filtro.'],
+  [400, 'invalid_cursor / cursor_mismatch', 'Cursor malformado, ou usado com filtros diferentes dos da busca que o gerou.'],
+  [409, 'cursor_expired', 'A base mensal foi atualizada no meio da varredura. Recomece com cursor=*.'],
   [401, 'missing_api_key / invalid_api_key', 'Chave ausente, errada ou revogada.'],
   [402, 'insufficient_credits', 'Saldo zerado. O corpo traz credits e required.'],
   [404, 'not_found', 'CNPJ não está na base da Receita.'],
@@ -445,12 +589,18 @@ export function openapiDocument() {
         required: true,
         content: {
           'application/json': {
-            schema: { type: 'object', required: body.filter((p) => p.required).map((p) => p.name), properties: Object.fromEntries(body.map((p) => [p.name, { ...schemaOf(p.type), description: p.desc }])) },
+            schema: {
+              type: 'object',
+              required: body.filter((p) => p.required).map((p) => p.name),
+              // "(filtros)" na tabela da documentação = aceita também os campos de filtro, com os mesmos nomes
+              properties: Object.fromEntries(body.filter((p) => !p.name.startsWith('(')).map((p) => [p.name, { ...schemaOf(p.type), description: p.desc }])),
+              ...(body.some((p) => p.name.startsWith('(')) ? { additionalProperties: true } : {}),
+            },
           },
         },
       };
     paths[ep.path] = { ...(paths[ep.path] ?? {}), [ep.method.toLowerCase()]: op };
-    if (ep.id === 'prospeccao' || ep.id === 'contagem')
+    if (ep.id === 'contagem' || ep.id === 'agregado')
       paths[ep.path].post = {
         ...op,
         operationId: `${ep.id}_post`,

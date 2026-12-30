@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { BrandMark } from '@/components/BrandMark';
 import { CopyButton } from '@/components/CopyButton';
 import { getSessionUser } from '@/lib/auth';
-import { MAX_BATCH, MAX_PAGE_SIZE, RATE_LIMIT_PER_MIN, SIGNUP_BONUS_CREDITS } from '@/lib/env';
+import { MAX_BATCH, MAX_CURSOR_PAGE_SIZE, MAX_EXCLUDED, MAX_PAGE_SIZE, RATE_LIMIT_PER_MIN, SIGNUP_BONUS_CREDITS } from '@/lib/env';
 import { BASE_URL, ENDPOINTS, ERRORS, type Endpoint } from '@/lib/openapi';
 
 export const dynamic = 'force-dynamic';
@@ -117,6 +117,7 @@ const NAV: [string, string][] = [
   ['limites', 'Limites e headers'],
   ['erros', 'Erros'],
   ['filtros', 'Filtros de prospecção'],
+  ['varredura', 'Varredura e exclusões'],
   ['campos', 'Campos e códigos'],
   ['compliance-fontes', 'Sanções e Dívida Ativa'],
   ['receitas', 'Receitas'],
@@ -136,25 +137,24 @@ filtros = {"uf": "BA", "municipio": "3849", "divisao": "56",
 total = requests.get(f"{API}/prospeccao/contagem", headers=H, params=filtros).json()["total"]
 print("leads:", total)
 
-# 2. baixa página a página (1 crédito por lead)
+# 2. varre o segmento inteiro por cursor (1 crédito por lead inédito, até 1.000 por página)
 with open("leads.csv", "w", newline="") as f:
     w = csv.writer(f)
-    w.writerow(["cnpj", "razao_social", "telefones", "email", "bairro"])
-    pagina = 1
-    while True:
-        r = requests.get(f"{API}/prospeccao", headers=H,
-                         params={**filtros, "pagina": pagina, "por_pagina": 100})
+    w.writerow(["cnpj", "razao_social", "celular", "email", "socios", "bairro"])
+    cursor = "*"
+    while cursor:
+        r = requests.post(f"{API}/prospeccao", headers=H,
+                          json={**filtros, "cursor": cursor, "por_pagina": 1000,
+                                "com_celular": True, "email_proprio": True, "incluir": ["socios"]})
         if r.status_code == 429:
             time.sleep(int(r.headers.get("Retry-After", 5))); continue
         r.raise_for_status()
         body = r.json()
         for l in body["resultados"]:
-            w.writerow([l["cnpj"], l["razao_social"], " ".join(l["contato"]["telefones"]),
-                        l["contato"]["email"], l["endereco"]["bairro"]])
+            w.writerow([l["cnpj"], l["razao_social"], l["contato"]["celular"], l["contato"]["email"],
+                        "; ".join(s["nome"] for s in l["socios"]), l["endereco"]["bairro"]])
         print("restam", r.headers["X-Credits-Remaining"], "créditos")
-        if not body["tem_mais"]:
-            break
-        pagina += 1`;
+        cursor = body["proximo_cursor"]   # guarde para retomar de onde parou; None = acabou`;
 
 const RECIPE_JS = `// Enriquecer os CNPJs de um CRM em lotes de 100
 const API = "https://cnpj.codehall.io/api/v1";
@@ -265,10 +265,10 @@ curl ${BASE_URL}/empresas/47960950000121 -H "Authorization: Bearer $CNPJ_API_KEY
             rows={[
               ['Ficha de empresa (GET /empresas/{cnpj})', '1 crédito se encontrar; 0 se 404'],
               ['Lote (POST /empresas/lote)', '1 crédito por CNPJ encontrado'],
-              ['Prospecção (GET/POST /prospeccao)', '1 crédito por lead devolvido'],
+              ['Prospecção e similares', '1 crédito por lead inédito para a conta; lead que você já recebeu volta de graça'],
               ['Sócios, empresas do sócio, relacionadas', '1 crédito por chamada'],
               ['Export CSV no explorador', '1 crédito por linha (até 5.000)'],
-              ['Contagem, referências, /me, /uso, navegar no explorador', 'grátis'],
+              ['Contagem, agrupamento, referências, /me, /uso, navegar no explorador', 'grátis'],
               ['Erros (4xx/5xx)', 'grátis'],
             ]}
           />
@@ -283,8 +283,9 @@ curl ${BASE_URL}/empresas/47960950000121 -H "Authorization: Bearer $CNPJ_API_KEY
             head={['limite', 'valor']}
             rows={[
               ['Requisições por chave', `${RATE_LIMIT_PER_MIN} por minuto`],
-              ['Registros por página (prospecção)', `até ${MAX_PAGE_SIZE}`],
-              ['Profundidade da paginação', 'até o registro 10.000 por filtro'],
+              ['Registros por página (prospecção)', `até ${MAX_PAGE_SIZE}; até ${MAX_CURSOR_PAGE_SIZE} com cursor`],
+              ['Profundidade da paginação', 'por número: até o registro 10.000; por cursor: sem teto'],
+              ['CNPJs em excluir_cnpjs', `até ${MAX_EXCLUDED} por requisição`],
               ['CNPJs por lote', `até ${MAX_BATCH}`],
               ['Tempo máximo de consulta', '~45 s (depois disso, 504 timeout)'],
             ]}
@@ -316,7 +317,7 @@ curl ${BASE_URL}/empresas/47960950000121 -H "Authorization: Bearer $CNPJ_API_KEY
 
           <H2 id="filtros">Filtros de prospecção</H2>
           <P>
-            Valem para <C>/prospeccao</C> e <C>/prospeccao/contagem</C>, por query string (listas separadas por vírgula) ou no corpo JSON
+            Valem para <C>/prospeccao</C>, <C>/prospeccao/contagem</C> e <C>/prospeccao/agregado</C>, por query string (listas separadas por vírgula) ou no corpo JSON
             de um POST (listas como arrays). Todos se combinam com E; dentro de uma lista, OU. Sem <C>situacao</C>, só ATIVA. É
             preciso informar <C>q</C> ou pelo menos um filtro.
           </P>
@@ -333,6 +334,32 @@ curl ${BASE_URL}/empresas/47960950000121 -H "Authorization: Bearer $CNPJ_API_KEY
             Dica: descubra códigos em <C>/referencias/municipios?q=recife</C>, <C>/referencias/cnaes?q=padaria</C> e{' '}
             <C>/referencias/naturezas?q=limitada</C>. A busca por nome (<C>q</C>) exige todas as palavras, ignora acentos e casa partes
             de palavras.
+          </P>
+
+          <H2 id="varredura">Varredura, exclusões e leads já entregues</H2>
+          <P>
+            Para alimentar outro sistema, use o modo cursor: envie <C>cursor=*</C> e repita com o <C>proximo_cursor</C> de cada
+            resposta, sem mudar os filtros, até ele vir <C>null</C>. Não há teto de registros e cada página traz até{' '}
+            {MAX_CURSOR_PAGE_SIZE} leads. A varredura segue a ordem interna da base (UF, município, atividade), por isso não aceita{' '}
+            <C>ordem</C>; vale para empresas ativas e não combina com <C>bairro</C>, <C>cnae_secundario</C> e{' '}
+            <C>situacao_desde/ate</C>. O campo <C>base</C> é o mês dos dados da Receita: quando ele muda, o cursor antigo responde{' '}
+            <C>409 cursor_expired</C> e a varredura recomeça.
+          </P>
+          <Table
+            head={['para', 'use']}
+            rows={[
+              ['Não receber o que você já tem', <span key="1"><C>excluir_cnpjs</C> com CNPJs ou raízes (até {MAX_EXCLUDED} por chamada) ou <C>somente_ineditos=true</C>, que pula tudo o que esta conta já recebeu</span>],
+              ['Tirar segmentos', <span key="2"><C>cnae_excluir</C>, <C>divisao_excluir</C>, <C>secao_excluir</C>, <C>natureza_juridica_excluir</C>, <C>porte_excluir</C>, <C>uf_excluir</C>, <C>municipio_excluir</C></span>],
+              ['Contato que chega no dono', <span key="3"><C>com_celular=true</C> e <C>email_proprio=true</C> (tira e-mail usado por 5 ou mais empresas, quase sempre o do contador)</span>],
+              ['Saber com quem falar', <span key="4"><C>incluir=socios</C>: até 10 sócios por lead, com qualificação e faixa etária; <C>socios_min=2</C> filtra sociedades</span>],
+              ['Só o que é novo no mês', <span key="5">a mesma varredura com <C>abertura_de</C> na data da última coleta, ou com <C>somente_ineditos=true</C></span>],
+            ]}
+          />
+          <P>
+            Cada lead é cobrado uma vez por conta. Se ele voltar em outra busca, outra página ou na lista de similares, vem com{' '}
+            <C>ja_entregue: true</C> e não custa crédito; <C>creditos_usados</C> diz quanto a página custou. Os telefones saem
+            prontos para discar, em <C>contato.telefones_detalhe</C> com o tipo (<C>celular</C> ou <C>fixo</C>): a Receita guarda
+            celular com 8 dígitos e a API já devolve com o nono.
           </P>
 
           <H2 id="campos">Campos e códigos</H2>
