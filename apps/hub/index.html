@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>codehall apps</title>
-<meta name="description" content="Os apps da codehall: APIs de dados brasileiros (e-mail, CNPJ, Tabela FIPE) e o UI Catalog de componentes shadcn/ui.">
+<meta name="description" content="Os apps da codehall: APIs de dados brasileiros (e-mail, CNPJ, Tabela FIPE), o UI Catalog de componentes shadcn/ui, e Sprinta e Atools para times de produto.">
 <meta name="theme-color" content="#08090a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23e5e5e6'/><path d='M9 9h6v6H9zM17 9h6v6h-6zM9 17h6v6H9zM17 17h6v6h-6z' fill='%2308090a'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -251,6 +251,44 @@
   .ui-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 12px; border-top: 1px solid var(--line-soft); font-size: 10.5px; color: var(--t4); }
   .ui-foot span { line-height: 18px; padding: 0 7px; border-radius: 5px; border: 1px solid var(--line); color: var(--t3); }
 
+  /* mock: Sprinta */
+  .sp-top { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); font-size: 11.5px; color: var(--t4); }
+  .sp-top b { font-weight: 510; color: var(--t1); }
+  .sp-bar { flex: 1; height: 4px; margin: 0 4px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .sp-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width .6s var(--ease); }
+  .sp-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+  .sp-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 218px; padding: 8px; border-radius: 10px; background: rgba(255,255,255,.02); border: 1px solid var(--line-soft); }
+  .sp-col > small { display: flex; align-items: center; gap: 6px; padding: 0 2px 2px; font-size: 11px; color: var(--t3); white-space: nowrap; }
+  .sp-col > small::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--t4); }
+  .sp-col:nth-child(2) > small::before { border-color: #f5b544; }
+  .sp-col:nth-child(3) > small::before { border-color: var(--accent); background: var(--accent); }
+  .sp-col > small span { margin-left: auto; color: var(--t4); }
+  .sp-card { padding: 8px 9px; border-radius: 8px; background: #111213; border: 1px solid var(--line); min-width: 0; }
+  .sp-card.new { animation: slide .45s var(--ease); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .sp-card b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 450; font-size: 12px; line-height: 1.35; color: var(--t2); overflow: hidden; }
+  .sp-card div { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 10.5px; color: var(--t4); }
+  .sp-card div i { margin-left: auto; width: 14px; height: 14px; border-radius: 50%; background: var(--av, #3b3e45); }
+  .sp-card div em { font-style: normal; line-height: 15px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--t3); }
+
+  /* mock: Atools */
+  .at-top { display: flex; align-items: center; gap: 9px; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); font-size: 11.5px; color: var(--t4); }
+  .at-top b { font-weight: 510; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .at-rec { flex: none; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; line-height: 20px; padding: 0 8px; border-radius: 999px; color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .at-rec::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: blink 1.4s steps(1) infinite; }
+  .at-step { display: grid; grid-template-columns: 22px 64px minmax(0, 1fr); align-items: center; gap: 11px; padding: 10px 14px; border-bottom: 1px solid var(--line-soft);
+    box-shadow: inset 2px 0 0 transparent; transition: background .3s, box-shadow .3s; }
+  .at-step.sel { background: color-mix(in srgb, var(--accent) 6%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
+  .at-step > span { font-size: 11px; color: var(--t4); }
+  .at-shot { position: relative; height: 42px; border-radius: 6px; border: 1px solid var(--line); background: linear-gradient(#17181a 9px, #0d0e0f 9px); overflow: hidden; }
+  .at-shot::before { content: ""; position: absolute; left: 6px; right: 22px; top: 15px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.09); box-shadow: 0 8px 0 rgba(255,255,255,.06), 0 16px 0 rgba(255,255,255,.06); }
+  .at-shot::after { content: ""; position: absolute; left: var(--x, 60%); top: var(--y, 55%); width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 25%, transparent); }
+  .at-step b { display: block; font-weight: 450; font-size: 12px; color: var(--t2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .at-step b code { font: inherit; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; color: var(--t1); }
+  .at-step p { margin: 2px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--t4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .at-foot { display: flex; align-items: center; gap: 8px; padding: 11px 14px; font-size: 11.5px; color: var(--t4); }
+  .at-foot span:first-child { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   /* plataforma */
   .feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 44px; border-radius: 16px; overflow: hidden;
     border: 1px solid var(--line); background: var(--line-soft); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
@@ -305,6 +343,11 @@
     .ui-side { display: none; }
     .ui-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; }
     .feats { grid-template-columns: minmax(0, 1fr); }
+    .sp-cols { padding: 10px; gap: 6px; }
+    .sp-col { padding: 6px; }
+    .sp-card div em { display: none; }
+    .at-step { grid-template-columns: 18px minmax(0, 1fr); }
+    .at-shot { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -331,7 +374,7 @@
 <main id="top">
   <section class="hero wrap">
     <h1 class="rise">Os apps da codehall, num lugar só.</h1>
-    <p class="lead rise" style="--d:.08s">APIs de e-mail, CNPJ e Tabela FIPE, mais um catálogo de componentes shadcn/ui. Tudo no ar, com status ao vivo e documentação.</p>
+    <p class="lead rise" style="--d:.08s">APIs de e-mail, CNPJ e Tabela FIPE, um catálogo de componentes shadcn/ui e dois apps para times de produto: Sprinta e Atools. Tudo no ar, com status ao vivo.</p>
     <div class="cta rise" style="--d:.16s">
       <a class="btn primary" href="#showroom">Ver os apps</a>
       <a class="btn" href="#plataforma">Como funciona <span class="arr" aria-hidden="true">→</span></a>
@@ -347,6 +390,7 @@
           <button class="on" data-f="all" aria-pressed="true">Todos <span class="n mono" data-n="all"></span></button>
           <button data-f="dados" aria-pressed="false">APIs de dados <span class="n mono" data-n="dados"></span></button>
           <button data-f="dev" aria-pressed="false">Ferramentas de dev <span class="n mono" data-n="dev"></span></button>
+          <button data-f="times" aria-pressed="false">Para times <span class="n mono" data-n="times"></span></button>
           <small>Sobre</small>
           <a href="#plataforma">Plataforma</a>
         </div>
@@ -361,16 +405,17 @@
   <section class="sec wrap" id="showroom">
     <div class="sec-h rv">
       <h2>Em exposição.</h2>
-      <p>APIs de dados brasileiros e ferramentas de dev. Cada app com o endereço, o que faz e se está no ar agora.</p>
+      <p>APIs de dados brasileiros, ferramentas de dev e apps para times de produto. Cada app com o endereço, o que faz e se está no ar agora.</p>
     </div>
     <div class="filters rv" style="--d:.08s">
       <button class="chip on" data-f="all" aria-pressed="true">Todos <span class="n mono" data-n="all"></span></button>
       <button class="chip" data-f="dados" aria-pressed="false">APIs de dados <span class="n mono" data-n="dados"></span></button>
       <button class="chip" data-f="dev" aria-pressed="false">Ferramentas de dev <span class="n mono" data-n="dev"></span></button>
+      <button class="chip" data-f="times" aria-pressed="false">Para times <span class="n mono" data-n="times"></span></button>
     </div>
 
     <div id="apps">
-      <!-- App novo: copie um <article class="app"> e troque id, data-cat, data-url, data-tagline, --accent e o mock. -->
+      <!-- App novo: copie um <article class="app"> e troque id, data-cat (dados, dev ou times), data-url, data-tagline, --accent e o mock. -->
       <article class="app rv" id="mx-check" data-cat="dados" data-url="https://email-checker.codehall.io" data-tagline="Validação de e-mail antes do envio" style="--accent:#e4f222">
         <div class="info">
           <div class="meta"><span class="idx mono"></span><span>API de dados</span><span class="status" data-status><i></i><span>verificando</span></span></div>
@@ -529,6 +574,71 @@
           </div>
         </div>
       </article>
+
+      <article class="app rv" id="sprinta" data-cat="times" data-url="https://sprinta.codehall.io" data-tagline="Projetos, issues e sprints do time" style="--accent:#6ee7b7">
+        <div class="info">
+          <div class="meta"><span class="idx mono"></span><span>App para times</span><span class="status" data-status><i></i><span>verificando</span></span></div>
+          <h3><span class="app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></span><span class="app-name">Sprinta</span></h3>
+          <div class="host mono">sprinta.codehall.io</div>
+          <p>Tracker de projetos e issues para times pequenos: quadro, sprints, planning poker e wiki, com o GitHub ligado e um MCP para o agente de código trabalhar nos cards.</p>
+          <ul>
+            <li>Vários workspaces na mesma conta, com convite por e-mail</li>
+            <li>Sprints com pontos, planning poker e Pulse do time</li>
+            <li>PR e release do GitHub movem os cards sozinhos</li>
+          </ul>
+          <div class="links">
+            <a class="btn primary" href="https://sprinta.codehall.io">Abrir <span class="arr" aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="stage" aria-hidden="true">
+          <div class="win">
+            <div class="win-bar"><i></i><i></i><i></i><span class="mono">sprinta.codehall.io</span><em>exemplo</em></div>
+            <div class="sp-top"><b>Sprint 14</b><span class="sp-bar"><i id="sp-bar"></i></span><span class="mono" id="sp-pts"></span></div>
+            <div class="sp-cols" id="sp-cols">
+              <div class="sp-col"><small>A fazer <span class="mono"></span></small>
+                <div class="sp-card" data-p="3" style="--av:#7ea6ff"><b>Convite por e-mail expira em 7 dias</b><div><span class="mono">APP-41</span><em class="mono">3</em><i></i></div></div>
+                <div class="sp-card" data-p="5" style="--av:#f5b544"><b>Filtro por responsável no quadro</b><div><span class="mono">APP-42</span><em class="mono">5</em><i></i></div></div>
+                <div class="sp-card" data-p="2" style="--av:#a78bfa"><b>Atalho para trocar de workspace</b><div><span class="mono">APP-44</span><em class="mono">2</em><i></i></div></div>
+              </div>
+              <div class="sp-col"><small>Em andamento <span class="mono"></span></small>
+                <div class="sp-card" data-p="8" style="--av:#6ee7b7"><b>Login com Google e GitHub</b><div><span class="mono">APP-38</span><em class="mono">8</em><i></i></div></div>
+              </div>
+              <div class="sp-col"><small>Concluído <span class="mono"></span></small>
+                <div class="sp-card" data-p="5" style="--av:#f5b544"><b>Pontos ao lado das issues</b><div><span class="mono">APP-35</span><em class="mono">5</em><i></i></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="app rv" id="atools" data-cat="times" data-url="https://atools.codehall.io" data-tagline="Review de feature gravado no navegador" style="--accent:#ff8a5c">
+        <div class="info">
+          <div class="meta"><span class="idx mono"></span><span>App para times</span><span class="status" data-status><i></i><span>verificando</span></span></div>
+          <h3><span class="app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg></span><span class="app-name">Atools</span></h3>
+          <div class="host mono">atools.codehall.io</div>
+          <p>Review de feature para times de produto. Uma extensão do Chrome grava o fluxo enquanto você usa a feature e fala o que vê; o time comenta, faz a triagem e a aprovação vira issue.</p>
+          <ul>
+            <li>Cada clique vira um passo com print, elemento e fala transcrita</li>
+            <li>Review compartilhado ao vivo, com comentários e triagem</li>
+            <li>Aprovou, a issue é criada no Linear</li>
+          </ul>
+          <div class="links">
+            <a class="btn primary" href="https://atools.codehall.io">Abrir <span class="arr" aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="stage" aria-hidden="true">
+          <div class="win">
+            <div class="win-bar"><i></i><i></i><i></i><span class="mono">atools.codehall.io</span><em>exemplo</em></div>
+            <div class="at-top"><b>Checkout com cupom</b><span class="at-rec mono" id="at-rec">gravando</span></div>
+            <div id="at-steps">
+              <div class="at-step sel"><span class="mono">01</span><div class="at-shot" style="--x:72%;--y:38%"></div><div><b>Clique em <code>button.aplicar-cupom</code></b><p>“O botão só aparece depois de rolar a página.”</p></div></div>
+              <div class="at-step"><span class="mono">02</span><div class="at-shot" style="--x:34%;--y:62%"></div><div><b>Digitou em <code>input#cupom</code></b><p>“Aceitou o cupom vencido sem avisar.”</p></div></div>
+              <div class="at-step"><span class="mono">03</span><div class="at-shot" style="--x:58%;--y:80%"></div><div><b>Clique em <code>button.finalizar</code></b><p>“O total não mudou com o desconto.”</p></div></div>
+            </div>
+            <div class="at-foot"><span>3 passos · 2 comentários do time</span><span class="badge ok">Aprovar → Linear</span></div>
+          </div>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -558,7 +668,7 @@
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-  var CATS = { dados: 'API de dados', dev: 'Ferramenta de dev' };
+  var CATS = { dados: 'API de dados', dev: 'Ferramenta de dev', times: 'App para times' };
   var LABEL = { on: 'no ar', off: 'fora do ar' };
   var apps = [].slice.call(document.querySelectorAll('.app[data-url]'));
 
@@ -721,6 +831,47 @@
     if (reduced) return;
     var tg = [].slice.call(document.querySelectorAll('[data-t]')), visible = watch(tg[0].closest('.win')), n = 0;
     setInterval(function () { if (visible()) tg[n++ % tg.length].classList.toggle('on'); }, 1900);
+  })();
+
+  // mock Sprinta: um card anda uma coluna por vez; a barra soma os pontos concluídos
+  (function () {
+    var cols = [].slice.call($('sp-cols').children), total = 0;
+    var cards = [].slice.call($('sp-cols').querySelectorAll('.sp-card'));
+    cards.forEach(function (c) { total += +c.dataset.p; });
+    var home = cards.map(function (c) { return c.parentNode; });
+    function paint() {
+      var done = 0;
+      cols.forEach(function (col, i) {
+        var cs = col.querySelectorAll('.sp-card');
+        col.querySelector('small span').textContent = cs.length;
+        if (i === 2) [].forEach.call(cs, function (c) { done += +c.dataset.p; });
+      });
+      $('sp-bar').style.width = done / total * 100 + '%';
+      $('sp-pts').textContent = done + ' de ' + total + ' pts';
+    }
+    paint();
+    if (reduced) return;
+    var visible = watch($('sp-cols'));
+    setInterval(function () {
+      if (!visible()) return;
+      var from = cols[1].querySelector('.sp-card') ? 1 : cols[0].querySelector('.sp-card') ? 0 : -1;
+      cards.forEach(function (c) { c.classList.remove('new'); });
+      if (from < 0) { cards.forEach(function (c, i) { home[i].appendChild(c); }); paint(); return; }
+      var card = cols[from].querySelector('.sp-card');
+      cols[from + 1].insertBefore(card, cols[from + 1].children[1] || null);
+      void card.offsetWidth; card.classList.add('new'); paint();
+    }, 2200);
+  })();
+
+  // mock Atools: o passo em destaque acompanha a gravação
+  (function () {
+    if (reduced) return;
+    var steps = [].slice.call($('at-steps').children), visible = watch($('at-steps')), n = 0;
+    setInterval(function () {
+      if (!visible()) return;
+      n = (n + 1) % steps.length;
+      steps.forEach(function (s, i) { s.classList.toggle('sel', i === n); });
+    }, 2400);
   })();
 })();
 </script>
