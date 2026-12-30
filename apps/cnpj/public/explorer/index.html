@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorador · CNPJ Data</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232f5bea'/><path d='M9 10h14M9 16h14M9 22h9' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="/explorer/app.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js" defer></script>
+<script src="/explorer/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><span class="logo"></span>CNPJ Data <span style="opacity:.55;font-weight:400">· explorador</span></a>
+  <nav>
+    <a href="#/" data-nav="busca">Busca</a>
+    <a href="#/socios" data-nav="socios">Sócios</a>
+    <a href="#/analise" data-nav="analise">Análise</a>
+  </nav>
+  <span class="release" id="release"></span>
+  <a class="back" href="/dashboard">Painel</a>
+</header>
+<main id="app"><div class="loading">Carregando…</div></main>
+<div id="tip" hidden></div>
+</body>
+</html>

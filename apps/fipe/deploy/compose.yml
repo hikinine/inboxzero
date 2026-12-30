@@ -1,0 +1,20 @@
+# Compose do Dokploy (projeto Codehall, compose "fipe-app"). As envs vêm do Vault Provider `fipe`
+# (Infisical pessoal, Pessoal/prod, path /fipe) via ${{vault.fipe.X}} no campo env do compose.
+# Os dados ficam na VM lab-amigo: DATA_API_URL aponta para o túnel SSH (compose fipe-tunnel, porta 8090).
+services:
+  app:
+    image: ${FIPE_IMAGE:-ghcr.io/hikinine/fipe:production}
+    pull_policy: ${FIPE_PULL_POLICY:-always}
+    restart: unless-stopped
+    environment:
+      - FIPE_DATABASE_URL=${FIPE_DATABASE_URL}
+      - AUTH_SECRET=${AUTH_SECRET}
+      - DATA_API_URL=${DATA_API_URL}
+      - DATA_API_TOKEN=${DATA_API_TOKEN}
+      - SIGNUP_BONUS_CREDITS=${SIGNUP_BONUS_CREDITS:-1000}
+    networks:
+      - dokploy-network
+
+networks:
+  dokploy-network:
+    external: true
